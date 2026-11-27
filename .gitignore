@@ -1,0 +1,8 @@
+/target/
+/out/
+.env
+config.properties
+*.class
+*.log
+.vscode/
+.idea/

@@ -1,0 +1,91 @@
+package exodus.infraestructura;
+
+import exodus.dominio.Producto;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public class ProductoDao {
+    private static final String CAMPOS = "id_producto, codigo, nombre, precio, stock_actual, "
+            + "stock_minimo, id_categoria, id_proveedor";
+
+    public long insertar(Connection conexion, Producto producto) throws SQLException {
+        String sql = "INSERT INTO Producto (codigo, nombre, precio, stock_actual, stock_minimo, "
+                + "id_categoria, id_proveedor) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement sentencia = conexion.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            sentencia.setString(1, producto.obtenerCodigo());
+            sentencia.setString(2, producto.obtenerNombre());
+            sentencia.setBigDecimal(3, producto.obtenerPrecio());
+            sentencia.setInt(4, producto.obtenerStockActual());
+            sentencia.setInt(5, producto.obtenerStockMinimo());
+            sentencia.setLong(6, producto.obtenerIdCategoria());
+            sentencia.setLong(7, producto.obtenerIdProveedor());
+            sentencia.executeUpdate();
+            try (ResultSet resultado = sentencia.getGeneratedKeys()) {
+                if (resultado.next()) {
+                    return resultado.getLong(1);
+                }
+                throw new SQLException("No se obtuvo el identificador del producto.");
+            }
+        }
+    }
+
+    public List<Producto> listar(Connection conexion) throws SQLException {
+        String sql = "SELECT " + CAMPOS + " FROM Producto ORDER BY codigo";
+        List<Producto> productos = new ArrayList<>();
+        try (PreparedStatement sentencia = conexion.prepareStatement(sql);
+             ResultSet resultado = sentencia.executeQuery()) {
+            while (resultado.next()) {
+                productos.add(leerProducto(resultado));
+            }
+        }
+        return productos;
+    }
+
+    public Optional<Producto> buscarPorId(Connection conexion, long idProducto) throws SQLException {
+        String sql = "SELECT " + CAMPOS + " FROM Producto WHERE id_producto = ?";
+        try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setLong(1, idProducto);
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                return resultado.next() ? Optional.of(leerProducto(resultado)) : Optional.empty();
+            }
+        }
+    }
+
+    public boolean actualizar(Connection conexion, Producto producto) throws SQLException {
+        // El stock actual se conserva: las entradas y salidas tendrán su propio módulo.
+        String sql = "UPDATE Producto SET codigo = ?, nombre = ?, precio = ?, stock_minimo = ?, "
+                + "id_categoria = ?, id_proveedor = ? WHERE id_producto = ?";
+        try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setString(1, producto.obtenerCodigo());
+            sentencia.setString(2, producto.obtenerNombre());
+            sentencia.setBigDecimal(3, producto.obtenerPrecio());
+            sentencia.setInt(4, producto.obtenerStockMinimo());
+            sentencia.setLong(5, producto.obtenerIdCategoria());
+            sentencia.setLong(6, producto.obtenerIdProveedor());
+            sentencia.setLong(7, producto.obtenerIdProducto());
+            return sentencia.executeUpdate() > 0;
+        }
+    }
+
+    public boolean eliminar(Connection conexion, long idProducto) throws SQLException {
+        // Las claves foráneas de MySQL protegen productos con movimientos o alertas.
+        String sql = "DELETE FROM Producto WHERE id_producto = ?";
+        try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setLong(1, idProducto);
+            return sentencia.executeUpdate() > 0;
+        }
+    }
+
+    private Producto leerProducto(ResultSet resultado) throws SQLException {
+        return new Producto(resultado.getLong("id_producto"), resultado.getString("codigo"),
+                resultado.getString("nombre"), resultado.getBigDecimal("precio"),
+                resultado.getInt("stock_actual"), resultado.getInt("stock_minimo"),
+                resultado.getLong("id_categoria"), resultado.getLong("id_proveedor"));
+    }
+}
