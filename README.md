@@ -36,10 +36,18 @@ mvn clean test-compile
 mvn exec:java "-Dexec.mainClass=exodus.PruebaCrud" "-Dexec.classpathScope=test"
 ```
 
-5. Ejecutar el menú para probar manualmente con datos ficticios:
+5. Configurar la terminal para que reconozca correctamente las tildes y los caracteres especiales:
 
 ```powershell
-mvn exec:java
+chcp 65001
+[Console]::InputEncoding = [System.Text.Encoding]::UTF8
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+```
+
+6. Compilar y ejecutar el programa:
+
+```powershell
+mvn compile exec:java
 ```
 
 Seleccionar las opciones 1, 2 o 3, 4 y 5. Usar el ID mostrado al registrar un producto, así como los identificadores de catálogo que aparecen en la consola. Evitar eliminar registros existentes. La contraseña se proporciona por variable de entorno, no se almacena en archivos ni se incluye en Git. Al terminar, cerrar la terminal o eliminar las variables con `Remove-Item Env:EXODUS_DB_PASSWORD`.

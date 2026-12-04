@@ -4,12 +4,13 @@ import exodus.aplicacion.ServicioProductos;
 import exodus.dominio.Producto;
 import exodus.infraestructura.ConexionMySql;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.Optional;
 import java.util.Scanner;
 
 public class MenuInventario {
-    private final Scanner entrada = new Scanner(System.in);
+    private final Scanner entrada = new Scanner(System.in, StandardCharsets.UTF_8);
     private ServicioProductos servicio;
 
     public static void main(String[] args) {
