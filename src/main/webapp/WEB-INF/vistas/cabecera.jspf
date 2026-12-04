@@ -1,0 +1,32 @@
+<%@ page pageEncoding="UTF-8" %>
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title><%= Html.texto(titulo) %> | Exodus 1.0</title>
+  <link rel="icon" href="<%= ruta %>/exodus-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="<%= ruta %>/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="<%= ruta %>/estilos.css">
+</head>
+<body>
+  <a href="#contenido" class="skip-link">Saltar al contenido</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="<%= ruta %>/productos">
+        <img src="<%= ruta %>/exodus-icon.svg" width="48" height="48" alt="">
+        <span><strong>Exodus 1.0</strong><small>Gestión de inventarios</small></span>
+      </a>
+      <nav aria-label="Navegación principal">
+        <p class="nav-heading">SECCIONES</p>
+        <div class="nav nav-pills">
+          <a class="nav-link <%= titulo.equals("Inventario") ? "active" : "" %>" href="<%= ruta %>/productos">Inventario</a>
+          <a class="nav-link <%= titulo.contains("producto") ? "active" : "" %>" href="<%= ruta %>/productos?accion=nuevo">Productos</a>
+        </div>
+      </nav>
+      <div class="sidebar-bottom"><p>Exodus 1.0</p></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar"><span>Exodus 1.0 / <%= Html.texto(titulo) %></span></header>
+      <main id="contenido" class="content" tabindex="-1">

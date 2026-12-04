@@ -1,44 +1,47 @@
-# Exodus 1.0 - Módulo de productos
+# Exodus 1.0 - Módulo de productos web
 
-GA7-220501096-AA2-EV01 - Codificación de módulos del software.
+GA7-220501096-AA2-EV02 - Módulos de software codificados y probados.
 
 ## Descripción
 
-Exodus 1.0 es un sistema de gestión de inventarios para pequeñas y medianas empresas. El módulo de productos está desarrollado en Java y utiliza JDBC para conectarse a MySQL. Por ahora, las operaciones se realizan desde un menú de consola.
+Exodus 1.0 es un sistema de gestión de inventarios para pequeñas y medianas empresas. En la evidencia anterior se desarrolló el módulo de productos en Java y se utilizó un menú de consola. En esta versión se agrega una interfaz web desde la cual se pueden registrar, consultar, editar y eliminar productos.
 
-El módulo permite registrar, consultar, modificar y eliminar productos. Se conserva la base de datos del proyecto, compuesta por 12 tablas. Las existencias iniciales se registran al crear el producto y no se modifican al editar sus datos, ya que las entradas y salidas se manejarán en otro módulo. No se pueden eliminar productos que tengan movimientos o alertas asociados.
+Para las interfaces se mantuvo el diseño anterior de Exodus, realizado con HTML, CSS y Bootstrap 5. Se sigue utilizando la base de datos MySQL de 12 tablas y la conexión mediante JDBC. Al editar un producto no se modifica la cantidad que hay en el inventario, ya que las entradas y salidas se manejarán en otro módulo.
+
+Por ahora están disponibles las secciones de inventario y productos. Las demás secciones y el inicio de sesión se integrarán más adelante. Esta versión se debe ejecutar de forma local.
 
 ## Organización del proyecto
 
 - `exodus.dominio`: clase Producto y validación de sus datos.
 - `exodus.aplicacion`: operaciones de gestión de productos.
 - `exodus.infraestructura`: conexión con MySQL y consultas SQL mediante JDBC.
-- `exodus.presentacion`: menú de opciones de la consola.
+- `exodus.presentacion`: menú de consola que se conserva de la versión anterior.
+- `exodus.presentacion.web`: servlet que recibe los datos de los formularios y envía la información a las vistas.
+- `src/main/webapp`: páginas JSP, estilos y recursos de la interfaz.
 - `sql`: script de la base de datos y datos ficticios de ejemplo.
 - `src/test/java`: pruebas del modelo y de las operaciones CRUD.
 
-## Estándares de codificación
-
-Los nombres de las clases comienzan con mayúscula, como `Producto` y `MenuInventario`. Las variables y los métodos comienzan con minúscula, como `stockActual` y `registrarProducto`. Los nombres de los paquetes se escriben en minúscula y se utilizan nombres descriptivos en español. El código se organiza en paquetes según su función.
+El servlet utiliza el método `doGet` para consultar el inventario, aplicar filtros y abrir los formularios. El método `doPost` se utiliza cuando se quiere registrar, editar o eliminar un producto. Las páginas JSP muestran los datos y formularios utilizando directivas, expresiones, condiciones y ciclos. En el código se utilizaron nombres descriptivos en español para facilitar su lectura y se agregaron comentarios donde son necesarios.
 
 ## Requisitos
 
 - Java JDK 21.
 - Apache Maven.
+- Apache Tomcat 10.1 (utiliza Jakarta Servlet 6.0 y JSP 3.1).
 - MySQL Server.
-- MySQL Workbench y Visual Studio Code (herramientas utilizadas para trabajar con el proyecto).
+- Visual Studio Code y MySQL Workbench (herramientas de apoyo).
 
 ## Ejecución en Windows
 
-### 1. Preparar la base de datos
+### 1. Preparar MySQL
 
-Iniciar el servidor MySQL. Desde MySQL Workbench, ejecutar el archivo `sql/exodus_1_0.sql` si la base de datos `exodus_1_0` todavía no existe. Si ya está creada y contiene las 12 tablas, no es necesario ejecutar el script nuevamente.
+Iniciar MySQL y abrir MySQL Workbench. Si la base de datos `exodus_1_0` no existe, ejecutar el archivo `sql/exodus_1_0.sql`. Si ya se tiene la base de datos creada con la estructura del proyecto, no es necesario volver a ejecutar ese archivo.
 
-Para registrar productos desde el menú se necesita al menos una categoría y un proveedor. Si no se tienen, se pueden agregar datos de ejemplo con el archivo `sql/catalogos_ejemplo.sql`.
+En caso de no tener categorías o proveedores, se pueden agregar datos de ejemplo ejecutando `sql/catalogos_ejemplo.sql`. Utilizar una base de datos de prueba.
 
 ### 2. Configurar la conexión
 
-Abrir la carpeta del proyecto en Visual Studio Code y abrir una terminal de PowerShell. Ejecutar los siguientes comandos, ajustando el usuario y el puerto de MySQL si es necesario:
+Abrir PowerShell en la carpeta del proyecto. Ajustar el puerto y usuario si es necesario:
 
 ```powershell
 $env:EXODUS_DB_URL = 'jdbc:mysql://localhost:3306/exodus_1_0'
@@ -47,67 +50,58 @@ $clave = Read-Host 'Contraseña de MySQL' -AsSecureString
 $env:EXODUS_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $clave).Password
 ```
 
-La contraseña solo se configura para la sesión actual de la terminal y no se guarda en el código.
+La contraseña se solicita desde la terminal para no tener que escribirla en el código. Tomcat se debe iniciar desde esa misma terminal, ya que necesita las variables de conexión.
 
-### 3. Compilar el proyecto y configurar la terminal
+### 3. Compilar y ejecutar
 
-```powershell
-mvn clean test-compile
-chcp 65001
-[Console]::InputEncoding = [System.Text.Encoding]::UTF8
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-```
+Maven se utiliza para descargar las dependencias, compilar el código y generar el archivo `exodus.war`. Este archivo contiene la aplicación web que se va a ejecutar en Tomcat.
 
-Los últimos tres comandos permiten leer correctamente las tildes y los caracteres especiales en la consola.
-
-### 4. Ejecutar el programa
+Descargar Tomcat 10.1 desde https://tomcat.apache.org/download-10.cgi y descomprimirlo. Para trabajar solo en el equipo local, editar `conf/server.xml` de Tomcat y agregar `address="127.0.0.1"` al conector HTTP del puerto 8080. Ajustar la ruta del siguiente ejemplo a la ubicación real de Tomcat:
 
 ```powershell
-mvn compile exec:java
+mvn clean package
+$tomcat = 'C:\Tomcat'
+$env:CATALINA_HOME = $tomcat
+$env:CATALINA_BASE = $tomcat
+Copy-Item .\target\exodus.war "$tomcat\webapps\exodus.war" -Force
+& "$tomcat\bin\catalina.bat" run
 ```
 
-El menú cuenta con las siguientes opciones:
-
-- `1`: Registrar producto.
-- `2`: Consultar inventario.
-- `3`: Buscar por ID.
-- `4`: Modificar producto.
-- `5`: Eliminar producto.
-- `0`: Salir.
-
-Para realizar las pruebas manuales, utilizar datos ficticios. Usar el ID que muestra el programa al registrar el producto y los ID de categoría y proveedor que aparecen en la consola. Eliminar únicamente los productos creados para las pruebas.
+Si Maven muestra un error, no continuar con la copia del WAR. Si ya hay una versión de Exodus desplegada, detener Tomcat antes de sustituir el WAR. Abrir `http://127.0.0.1:8080/exodus/` en el navegador. Para detener el servidor, presionar Ctrl+C en la terminal. No abrir el puerto a Internet.
 
 ## Pruebas
 
-Después de compilar el proyecto con `mvn clean test-compile`, se pueden realizar las siguientes pruebas:
+El proyecto incluye dos clases de prueba: `PruebaProducto`, que comprueba las validaciones de los datos de un producto, y `PruebaCrud`, que verifica el registro, la consulta, la modificación y la eliminación de productos en MySQL.
 
-### Prueba del modelo
-
-Comprueba las validaciones de los datos del producto. No requiere conexión a MySQL.
+Abrir otra terminal en la carpeta del proyecto, configurar las variables de conexión del paso 2 y ejecutar los siguientes comandos:
 
 ```powershell
+mvn test-compile
 mvn exec:java "-Dexec.mainClass=exodus.PruebaProducto" "-Dexec.classpathScope=test"
-```
-
-### Prueba CRUD
-
-Comprueba la conexión con MySQL y las operaciones de registro, consulta, modificación y eliminación. Requiere las variables de conexión configuradas y la base de datos creada.
-
-```powershell
 mvn exec:java "-Dexec.mainClass=exodus.PruebaCrud" "-Dexec.classpathScope=test"
 ```
 
-Al finalizar esta prueba se revierten los cambios realizados en los datos, aunque los contadores de ID automáticos de MySQL pueden avanzar.
+La prueba CRUD utiliza una transacción y revierte los cambios al terminar para no dejar los datos de prueba en las tablas. Los contadores de ID de MySQL pueden avanzar aunque se reviertan los cambios.
 
-Al terminar de utilizar el programa y las pruebas, cerrar la terminal o retirar la contraseña de la variable de entorno y de la variable utilizada para leerla:
+Para comprobar la interfaz web:
 
-```powershell
-Remove-Item Env:EXODUS_DB_PASSWORD
-Remove-Variable clave
-```
+1. Consultar el inventario y utilizar los filtros por nombre o código, categoría y estado.
+2. Registrar un producto ficticio con un código que no exista, precio, cantidad, categoría, proveedor y existencias mínimas.
+3. Buscar el producto y editar su nombre o precio. Comprobar que las existencias actuales se conservan.
+4. Intentar registrar el mismo código y verificar que no se duplica.
+5. Eliminar el producto de prueba y comprobar que ya no aparece en el inventario.
+6. Consultar MySQL Workbench para verificar los cambios.
+
+### Resultados de las pruebas web
+
+Para las pruebas desde el navegador utilicé Brave. Registré un producto, consulté sus datos y modifiqué el nombre, el precio y las existencias mínimas. Revisé los cambios en MySQL Workbench y comprobé que al editar el producto no cambiara la cantidad que había en el inventario. Al terminar eliminé el producto de prueba y comprobé que ya no apareciera.
+
+También probé la búsqueda por nombre y código, los filtros por categoría y estado y la combinación de estos. Comprobé que no se permitiera registrar un producto con un código repetido o con datos incorrectos y que se pudiera cancelar la eliminación. Revisé que las tildes se mostraran correctamente y que el inventario y los formularios se adaptaran a pantallas pequeñas.
+
+Al terminar, detener Tomcat y cerrar las terminales para retirar las variables de conexión.
 
 ## Repositorio
 
-El código y el historial de cambios del proyecto se gestionan con Git y GitHub.
+El código y el historial de cambios se gestionan con Git y GitHub.
 
 https://github.com/Steve130/Exodus-1.0p

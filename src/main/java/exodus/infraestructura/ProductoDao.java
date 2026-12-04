@@ -58,7 +58,7 @@ public class ProductoDao {
     }
 
     public boolean actualizar(Connection conexion, Producto producto) throws SQLException {
-        // El stock actual se conserva: las entradas y salidas tendrán su propio módulo.
+        // No se modifica el stock actual, ya que las entradas y salidas se manejarán en otro módulo.
         String sql = "UPDATE Producto SET codigo = ?, nombre = ?, precio = ?, stock_minimo = ?, "
                 + "id_categoria = ?, id_proveedor = ? WHERE id_producto = ?";
         try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
@@ -74,7 +74,7 @@ public class ProductoDao {
     }
 
     public boolean eliminar(Connection conexion, long idProducto) throws SQLException {
-        // Las claves foráneas de MySQL protegen productos con movimientos o alertas.
+        // No se pueden eliminar productos que tengan movimientos o alertas asociados.
         String sql = "DELETE FROM Producto WHERE id_producto = ?";
         try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
             sentencia.setLong(1, idProducto);

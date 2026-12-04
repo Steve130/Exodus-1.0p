@@ -33,16 +33,19 @@ public class PruebaCrud {
                 long id = dao.insertar(conexion, nuevo);
                 comprobar(id > 0, "INSERT: producto registrado con ID " + id);
                 Producto encontrado = dao.buscarPorId(conexion, id).orElseThrow();
-                comprobar(encontrado.obtenerCodigo().equals(nuevo.obtenerCodigo()) && encontrado.tieneStockBajo(),
+                comprobar(encontrado.obtenerCodigo().equals(nuevo.obtenerCodigo())
+                        && encontrado.obtenerStockActual() == 4 && encontrado.tieneStockBajo(),
                         "SELECT: producto consultado e indicador de stock bajo");
                 comprobar(dao.listar(conexion).stream().anyMatch(p -> p.obtenerIdProducto() == id),
                         "SELECT: producto presente en el inventario");
+                // Se usa otra cantidad para comprobar que el stock no cambia al editar.
                 Producto actualizado = new Producto(id, nuevo.obtenerCodigo(), "Cuaderno actualizado",
-                        new BigDecimal("5000.00"), 4, 6, categoria, proveedor);
+                        new BigDecimal("5000.00"), 9, 6, categoria, proveedor);
                 comprobar(dao.actualizar(conexion, actualizado), "UPDATE: modificación registrada");
                 Producto despues = dao.buscarPorId(conexion, id).orElseThrow();
                 comprobar(despues.obtenerPrecio().equals(new BigDecimal("5000.00"))
-                        && despues.obtenerNombre().equals("Cuaderno actualizado") && despues.obtenerStockActual() == 4,
+                        && despues.obtenerNombre().equals("Cuaderno actualizado")
+                        && despues.obtenerStockMinimo() == 6 && despues.obtenerStockActual() == encontrado.obtenerStockActual(),
                         "SELECT: cambios verificados y stock conservado");
                 try {
                     dao.insertar(conexion, nuevo);
@@ -57,7 +60,7 @@ public class PruebaCrud {
                 comprobar(dao.buscarPorId(conexion, id).isEmpty(), "SELECT: eliminación verificada");
                 System.out.println("Prueba CRUD finalizada correctamente.");
             } finally {
-                // Se revierten los datos de prueba, incluso si una comprobación falla.
+                // Se revierten los cambios para no dejar los datos de prueba en la base de datos, aunque falle una comprobación.
                 conexion.rollback();
                 System.out.println("Transacción de prueba revertida.");
             }
