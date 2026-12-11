@@ -1,10 +1,10 @@
-# Exodus 1.0 - Módulo de productos web
+# Exodus 1.0 - Módulo web con Spring Boot
 
-GA7-220501096-AA2-EV02 - Módulos de software codificados y probados.
+GA7-220501096-AA3-EV01 - Codificación de módulos del software stand-alone, web y móvil.
 
 ## Descripción
 
-Exodus 1.0 es un sistema de gestión de inventarios para pequeñas y medianas empresas. En la evidencia anterior se desarrolló el módulo de productos en Java y se utilizó un menú de consola. En esta versión se agrega una interfaz web desde la cual se pueden registrar, consultar, editar y eliminar productos.
+Exodus 1.0 es un sistema de gestión de inventarios para pequeñas y medianas empresas. En esta versión se incorpora Spring Boot al módulo web de productos. Se mantienen las funciones de registro, consulta, edición y eliminación de productos.
 
 Para las interfaces se mantuvo el diseño anterior de Exodus, realizado con HTML, CSS y Bootstrap 5. Se sigue utilizando la base de datos MySQL de 12 tablas y la conexión mediante JDBC. Al editar un producto no se modifica la cantidad que hay en el inventario, ya que las entradas y salidas se manejarán en otro módulo.
 
@@ -16,18 +16,20 @@ Por ahora están disponibles las secciones de inventario y productos. Las demás
 - `exodus.aplicacion`: operaciones de gestión de productos.
 - `exodus.infraestructura`: conexión con MySQL y consultas SQL mediante JDBC.
 - `exodus.presentacion`: menú de consola que se conserva de la versión anterior.
-- `exodus.presentacion.web`: servlet que recibe los datos de los formularios y envía la información a las vistas.
+- `exodus.presentacion.web`: controlador de Spring MVC que recibe los datos de los formularios y envía la información a las vistas.
+- `src/main/resources`: configuración de Spring Boot.
+- `ExodusAplicacion.java`: clase que inicia la aplicación y configura la conexión y el servicio de productos.
 - `src/main/webapp`: páginas JSP, estilos y recursos de la interfaz.
 - `sql`: script de la base de datos y datos ficticios de ejemplo.
 - `src/test/java`: pruebas del modelo y de las operaciones CRUD.
 
-El servlet utiliza el método `doGet` para consultar el inventario, aplicar filtros y abrir los formularios. El método `doPost` se utiliza cuando se quiere registrar, editar o eliminar un producto. Las páginas JSP muestran los datos y formularios utilizando directivas, expresiones, condiciones y ciclos. En el código se utilizaron nombres descriptivos en español para facilitar su lectura y se agregaron comentarios donde son necesarios.
+Spring MVC permite indicar qué método del controlador debe recibir cada solicitud. Se utiliza `@GetMapping` para consultar el inventario y abrir los formularios, y `@PostMapping` para registrar, editar o eliminar productos. Spring crea el servicio de productos y lo entrega al controlador, por lo que no es necesario crearlo dentro de cada solicitud.
 
 ## Requisitos
 
 - Java JDK 21.
 - Apache Maven.
-- Apache Tomcat 10.1 (utiliza Jakarta Servlet 6.0 y JSP 3.1).
+- Spring Boot 4.1.3 y Tomcat integrado (Maven descarga las dependencias).
 - MySQL Server.
 - Visual Studio Code y MySQL Workbench (herramientas de apoyo).
 
@@ -50,24 +52,18 @@ $clave = Read-Host 'Contraseña de MySQL' -AsSecureString
 $env:EXODUS_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $clave).Password
 ```
 
-La contraseña se solicita desde la terminal para no tener que escribirla en el código. Tomcat se debe iniciar desde esa misma terminal, ya que necesita las variables de conexión.
+La contraseña se solicita desde la terminal para no tener que escribirla en el código. La aplicación se debe iniciar desde esa misma terminal para que pueda utilizar las variables de conexión.
 
 ### 3. Compilar y ejecutar
 
-Maven se utiliza para descargar las dependencias, compilar el código y generar el archivo `exodus.war`. Este archivo contiene la aplicación web que se va a ejecutar en Tomcat.
-
-Descargar Tomcat 10.1 desde https://tomcat.apache.org/download-10.cgi y descomprimirlo. Para trabajar solo en el equipo local, editar `conf/server.xml` de Tomcat y agregar `address="127.0.0.1"` al conector HTTP del puerto 8080. Ajustar la ruta del siguiente ejemplo a la ubicación real de Tomcat:
+Maven descarga las dependencias, compila el código y genera el archivo `exodus.war`. Spring Boot incluye el servidor Tomcat, por lo que no es necesario copiar el archivo a una instalación externa.
 
 ```powershell
 mvn clean package
-$tomcat = 'C:\Tomcat'
-$env:CATALINA_HOME = $tomcat
-$env:CATALINA_BASE = $tomcat
-Copy-Item .\target\exodus.war "$tomcat\webapps\exodus.war" -Force
-& "$tomcat\bin\catalina.bat" run
+java -jar .\target\exodus.war
 ```
 
-Si Maven muestra un error, no continuar con la copia del WAR. Si ya hay una versión de Exodus desplegada, detener Tomcat antes de sustituir el WAR. Abrir `http://127.0.0.1:8080/exodus/` en el navegador. Para detener el servidor, presionar Ctrl+C en la terminal. No abrir el puerto a Internet.
+Si Maven muestra un error, no ejecutar el segundo comando. Abrir `http://127.0.0.1:8080/exodus/` en el navegador. Si hay otro Tomcat utilizando el puerto 8080, detenerlo antes de iniciar la aplicación. Para detener el servidor, presionar Ctrl+C. No abrir el puerto a Internet.
 
 ## Pruebas
 
@@ -92,13 +88,7 @@ Para comprobar la interfaz web:
 5. Eliminar el producto de prueba y comprobar que ya no aparece en el inventario.
 6. Consultar MySQL Workbench para verificar los cambios.
 
-### Resultados de las pruebas web
-
-Para las pruebas desde el navegador utilicé Brave. Registré un producto, consulté sus datos y modifiqué el nombre, el precio y las existencias mínimas. Revisé los cambios en MySQL Workbench y comprobé que al editar el producto no cambiara la cantidad que había en el inventario. Al terminar eliminé el producto de prueba y comprobé que ya no apareciera.
-
-También probé la búsqueda por nombre y código, los filtros por categoría y estado y la combinación de estos. Comprobé que no se permitiera registrar un producto con un código repetido o con datos incorrectos y que se pudiera cancelar la eliminación. Revisé que las tildes se mostraran correctamente y que el inventario y los formularios se adaptaran a pantallas pequeñas.
-
-Al terminar, detener Tomcat y cerrar las terminales para retirar las variables de conexión.
+Al terminar, detener la aplicación y cerrar las terminales para retirar las variables de conexión.
 
 ## Repositorio
 

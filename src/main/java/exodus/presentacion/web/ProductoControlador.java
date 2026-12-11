@@ -2,43 +2,32 @@ package exodus.presentacion.web;
 
 import exodus.aplicacion.ServicioProductos;
 import exodus.dominio.Producto;
-import exodus.infraestructura.ConexionMySql;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 
-@WebServlet("/productos")
-public class ProductoServlet extends HttpServlet {
-    private ServicioProductos servicio;
+@Controller
+public class ProductoControlador {
+    private final ServicioProductos servicio;
 
-    @Override
-    public void init() throws ServletException {
-        String url = System.getenv("EXODUS_DB_URL");
-        String usuario = System.getenv("EXODUS_DB_USER");
-        String clave = System.getenv("EXODUS_DB_PASSWORD");
-        if (url == null || usuario == null || clave == null) {
-            throw new ServletException("Configure las variables de conexión antes de iniciar Tomcat.");
-        }
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-        } catch (ClassNotFoundException e) {
-            throw new ServletException("No se encontró el conector de MySQL.", e);
-        }
-        servicio = new ServicioProductos(new ConexionMySql(url, usuario, clave));
+    public ProductoControlador(ServicioProductos servicio) {
+        this.servicio = servicio;
     }
 
-    @Override
-    protected void doGet(HttpServletRequest solicitud, HttpServletResponse respuesta)
-            throws ServletException, IOException {
-        solicitud.setCharacterEncoding("UTF-8");
+    @GetMapping("/")
+    public String inicio() {
+        return "redirect:/productos";
+    }
+
+    @GetMapping("/productos")
+    public String consultar(HttpServletRequest solicitud, HttpServletResponse respuesta) {
         respuesta.setHeader("Cache-Control", "no-store");
         if (solicitud.getSession().getAttribute("token") == null) {
             solicitud.getSession().setAttribute("token", UUID.randomUUID().toString());
@@ -50,14 +39,12 @@ public class ProductoServlet extends HttpServlet {
                 if (accion.equals("editar")) {
                     producto = servicio.buscarProducto(id(solicitud)).orElse(null);
                     if (producto == null) {
-                        mostrarError(solicitud, respuesta, 404, "Producto no encontrado.");
-                        return;
+                        return mostrarError(solicitud, respuesta, 404, "Producto no encontrado.");
                     }
                 }
                 solicitud.setAttribute("producto", producto);
                 cargarCatalogos(solicitud);
-                solicitud.getRequestDispatcher("/WEB-INF/vistas/producto.jsp").forward(solicitud, respuesta);
-                return;
+                return "producto";
             }
             List<Producto> productos = servicio.listarProductos();
             String buscar = parametro(solicitud, "buscar");
@@ -82,23 +69,20 @@ public class ProductoServlet extends HttpServlet {
                 default -> "";
             };
             solicitud.setAttribute("mensaje", mensaje);
-            solicitud.getRequestDispatcher("/WEB-INF/vistas/inventario.jsp").forward(solicitud, respuesta);
+            return "inventario";
         } catch (IllegalArgumentException e) {
-            mostrarError(solicitud, respuesta, 400, "Verifique los datos ingresados.");
+            return mostrarError(solicitud, respuesta, 400, "Verifique los datos ingresados.");
         } catch (SQLException e) {
-            mostrarError(solicitud, respuesta, 500, "No se pudo consultar la base de datos. Verifique la conexión.");
+            return mostrarError(solicitud, respuesta, 500, "No se pudo consultar la base de datos. Verifique la conexión.");
         }
     }
 
-    @Override
-    protected void doPost(HttpServletRequest solicitud, HttpServletResponse respuesta)
-            throws ServletException, IOException {
-        solicitud.setCharacterEncoding("UTF-8");
+    @PostMapping("/productos")
+    public String guardar(HttpServletRequest solicitud, HttpServletResponse respuesta) {
         var sesion = solicitud.getSession(false);
         if (sesion == null || sesion.getAttribute("token") == null
                 || !sesion.getAttribute("token").equals(solicitud.getParameter("token"))) {
-            mostrarError(solicitud, respuesta, 403, "La solicitud no es válida. Vuelva al inventario.");
-            return;
+            return mostrarError(solicitud, respuesta, 403, "La solicitud no es válida. Vuelva al inventario.");
         }
         String accion = parametro(solicitud, "accion");
         try {
@@ -114,27 +98,24 @@ public class ProductoServlet extends HttpServlet {
                     Producto anterior = servicio.buscarProducto(identificador).orElse(null);
                     if (anterior == null || !servicio.actualizarProducto(
                             leerProducto(solicitud, identificador, anterior.obtenerStockActual()))) {
-                        mostrarError(solicitud, respuesta, 404, "Producto no encontrado.");
-                        return;
+                        return mostrarError(solicitud, respuesta, 404, "Producto no encontrado.");
                     }
                     resultado = "actualizado";
                 }
                 case "eliminar" -> {
                     if (!servicio.eliminarProducto(id(solicitud))) {
-                        mostrarError(solicitud, respuesta, 404, "Producto no encontrado.");
-                        return;
+                        return mostrarError(solicitud, respuesta, 404, "Producto no encontrado.");
                     }
                     resultado = "eliminado";
                 }
                 default -> {
-                    mostrarError(solicitud, respuesta, 400, "Operación no válida.");
-                    return;
+                    return mostrarError(solicitud, respuesta, 400, "Operación no válida.");
                 }
             }
             // Después de guardar, se vuelve al inventario para evitar repetir el envío del formulario.
-            respuesta.sendRedirect(solicitud.getContextPath() + "/productos?resultado=" + resultado);
+            return "redirect:/productos?resultado=" + resultado;
         } catch (IllegalArgumentException e) {
-            mostrarError(solicitud, respuesta, 400, "Verifique el código, nombre, precio y cantidades del producto.");
+            return mostrarError(solicitud, respuesta, 400, "Verifique el código, nombre, precio y cantidades del producto.");
         } catch (SQLException e) {
             String mensaje = switch (e.getErrorCode()) {
                 case 1062 -> "Ya existe un producto con ese código.";
@@ -142,7 +123,7 @@ public class ProductoServlet extends HttpServlet {
                 case 1452 -> "Seleccione una categoría y un proveedor existentes.";
                 default -> "No se pudo completar la operación. Verifique la conexión.";
             };
-            mostrarError(solicitud, respuesta, e.getErrorCode() == 1062 || e.getErrorCode() == 1451
+            return mostrarError(solicitud, respuesta, e.getErrorCode() == 1062 || e.getErrorCode() == 1451
                     || e.getErrorCode() == 1452 ? 409 : 500, mensaje);
         }
     }
@@ -173,10 +154,9 @@ public class ProductoServlet extends HttpServlet {
         solicitud.setAttribute("proveedores", servicio.listarProveedores());
     }
 
-    private void mostrarError(HttpServletRequest solicitud, HttpServletResponse respuesta, int estado, String mensaje)
-            throws ServletException, IOException {
+    private String mostrarError(HttpServletRequest solicitud, HttpServletResponse respuesta, int estado, String mensaje) {
         respuesta.setStatus(estado);
         solicitud.setAttribute("error", mensaje);
-        solicitud.getRequestDispatcher("/WEB-INF/vistas/error.jsp").forward(solicitud, respuesta);
+        return "error";
     }
 }
