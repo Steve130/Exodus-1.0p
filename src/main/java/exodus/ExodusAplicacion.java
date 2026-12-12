@@ -1,6 +1,7 @@
 package exodus;
 
 import exodus.aplicacion.ServicioProductos;
+import exodus.aplicacion.ServicioMovimientos;
 import exodus.infraestructura.ConexionMySql;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
@@ -18,6 +19,11 @@ public class ExodusAplicacion {
             @Value("${EXODUS_DB_USER}") String usuario,
             @Value("${EXODUS_DB_PASSWORD}") String clave) {
         return new ConexionMySql(url, usuario, clave);
+    }
+
+    @Bean
+    public ServicioMovimientos servicioMovimientos(ConexionMySql conexion) {
+        return new ServicioMovimientos(conexion);
     }
 
     @Bean

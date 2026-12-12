@@ -4,26 +4,30 @@ GA7-220501096-AA3-EV01 - Codificación de módulos del software stand-alone, web
 
 ## Descripción
 
-Exodus 1.0 es un sistema de gestión de inventarios para pequeñas y medianas empresas. En esta versión se incorpora Spring Boot al módulo web de productos. Se mantienen las funciones de registro, consulta, edición y eliminación de productos.
+Exodus 1.0 es un sistema de gestión de inventarios para pequeñas y medianas empresas. En esta versión se incorpora Spring Boot al módulo web de productos. Se mantienen las funciones de registro, consulta, edición y eliminación de productos. También se incorpora el registro de entradas y salidas de mercancía.
 
-Para las interfaces se mantuvo el diseño anterior de Exodus, realizado con HTML, CSS y Bootstrap 5. Se sigue utilizando la base de datos MySQL de 12 tablas y la conexión mediante JDBC. Al editar un producto no se modifica la cantidad que hay en el inventario, ya que las entradas y salidas se manejarán en otro módulo.
+Para las interfaces se mantuvo el diseño anterior de Exodus, realizado con HTML, CSS y Bootstrap 5. Se sigue utilizando la base de datos MySQL de 12 tablas y la conexión mediante JDBC. Al editar un producto no se modifica la cantidad que hay en el inventario. Para cambiar las existencias se debe registrar una entrada o una salida desde Movimientos. La cantidad que se asigna al registrar un producto nuevo se conserva como stock inicial.
 
-Por ahora están disponibles las secciones de inventario y productos. Las demás secciones y el inicio de sesión se integrarán más adelante. Esta versión se debe ejecutar de forma local.
+Por ahora están disponibles las secciones de inventario, productos y movimientos. Cada movimiento se registra junto con la actualización de las existencias. En las entradas se guarda el proveedor asociado al producto y en las salidas se debe indicar el motivo. Se puede consultar el historial de los últimos 100 movimientos. Al seleccionar un producto se muestran sus existencias y el campo de motivo solo aparece cuando se selecciona Salida, si JavaScript está habilitado. La cantidad disponible se vuelve a comprobar en el servidor al registrar el movimiento.
+
+Esta versión se debe ejecutar de forma local con datos de prueba. El inicio de sesión todavía no está implementado, por lo que los movimientos se asocian a un usuario ficticio de demostración. El resto de los módulos se integrará más adelante.
 
 ## Organización del proyecto
 
-- `exodus.dominio`: clase Producto y validación de sus datos.
-- `exodus.aplicacion`: operaciones de gestión de productos.
+- `exodus.dominio`: clases Producto y Movimiento, validación de sus datos y representación de los movimientos registrados.
+- `exodus.aplicacion`: operaciones de gestión de productos y registro de movimientos.
 - `exodus.infraestructura`: conexión con MySQL y consultas SQL mediante JDBC.
 - `exodus.presentacion`: menú de consola que se conserva de la versión anterior.
-- `exodus.presentacion.web`: controlador de Spring MVC que recibe los datos de los formularios y envía la información a las vistas.
+- `exodus.presentacion.web`: controladores de Spring MVC que reciben los datos de los formularios y envían la información a las vistas.
 - `src/main/resources`: configuración de Spring Boot.
-- `ExodusAplicacion.java`: clase que inicia la aplicación y configura la conexión y el servicio de productos.
+- `ExodusAplicacion.java`: clase que inicia la aplicación y configura la conexión y los servicios de productos y movimientos.
 - `src/main/webapp`: páginas JSP, estilos y recursos de la interfaz.
 - `sql`: script de la base de datos y datos ficticios de ejemplo.
-- `src/test/java`: pruebas del modelo y de las operaciones CRUD.
+- `src/test/java`: pruebas del modelo, de las operaciones CRUD y de los movimientos.
 
-Spring MVC permite indicar qué método del controlador debe recibir cada solicitud. Se utiliza `@GetMapping` para consultar el inventario y abrir los formularios, y `@PostMapping` para registrar, editar o eliminar productos. Spring crea el servicio de productos y lo entrega al controlador, por lo que no es necesario crearlo dentro de cada solicitud.
+Spring MVC permite indicar qué método del controlador debe recibir cada solicitud. Se utiliza `@GetMapping` para consultar el inventario y abrir los formularios, y `@PostMapping` para registrar movimientos y registrar, editar o eliminar productos. Spring crea los servicios y los entrega a los controladores, por lo que no es necesario crearlos dentro de cada solicitud.
+
+Para registrar un movimiento se utiliza una transacción en MySQL. Si el registro falla, el cambio de existencias también se revierte. Se bloquea el producto durante la operación para evitar que dos movimientos simultáneos utilicen una cantidad desactualizada.
 
 ## Requisitos
 
@@ -40,6 +44,8 @@ Spring MVC permite indicar qué método del controlador debe recibir cada solici
 Iniciar MySQL y abrir MySQL Workbench. Si la base de datos `exodus_1_0` no existe, ejecutar el archivo `sql/exodus_1_0.sql`. Si ya se tiene la base de datos creada con la estructura del proyecto, no es necesario volver a ejecutar ese archivo.
 
 En caso de no tener categorías o proveedores, se pueden agregar datos de ejemplo ejecutando `sql/catalogos_ejemplo.sql`. Utilizar una base de datos de prueba.
+
+Antes de modificar una base de datos existente, realizar una copia de respaldo. Ejecutar `sql/preparar_movimientos.sql` desde MySQL Workbench. Este archivo agrega el identificador del proveedor a la tabla de movimientos y crea el usuario ficticio necesario para las pruebas. Se mantienen las doce tablas y no se eliminan los registros anteriores. El script se puede ejecutar nuevamente sin duplicar el usuario. Si hay movimientos anteriores, su proveedor no se modifica ni se supone cuál era.
 
 ### 2. Configurar la conexión
 
@@ -67,7 +73,7 @@ Si Maven muestra un error, no ejecutar el segundo comando. Abrir `http://127.0.0
 
 ## Pruebas
 
-El proyecto incluye dos clases de prueba: `PruebaProducto`, que comprueba las validaciones de los datos de un producto, y `PruebaCrud`, que verifica el registro, la consulta, la modificación y la eliminación de productos en MySQL.
+El proyecto incluye las clases de prueba `PruebaProducto`, que comprueba las validaciones de los datos de un producto, y `PruebaCrud`, que verifica el registro, la consulta, la modificación y la eliminación de productos en MySQL. También incluye `PruebaMovimiento`, que comprueba las cantidades y motivos, y `PruebaMovimientosMySql`, que comprueba el registro de movimientos, los cambios de existencias y la reversión de una operación de prueba.
 
 Abrir otra terminal en la carpeta del proyecto, configurar las variables de conexión del paso 2 y ejecutar los siguientes comandos:
 
@@ -75,9 +81,11 @@ Abrir otra terminal en la carpeta del proyecto, configurar las variables de cone
 mvn test-compile
 mvn exec:java "-Dexec.mainClass=exodus.PruebaProducto" "-Dexec.classpathScope=test"
 mvn exec:java "-Dexec.mainClass=exodus.PruebaCrud" "-Dexec.classpathScope=test"
+mvn exec:java "-Dexec.mainClass=exodus.PruebaMovimiento" "-Dexec.classpathScope=test"
+mvn exec:java "-Dexec.mainClass=exodus.aplicacion.PruebaMovimientosMySql" "-Dexec.classpathScope=test"
 ```
 
-La prueba CRUD utiliza una transacción y revierte los cambios al terminar para no dejar los datos de prueba en las tablas. Los contadores de ID de MySQL pueden avanzar aunque se reviertan los cambios.
+Las pruebas de CRUD y de movimientos en MySQL utilizan una transacción y revierten los cambios al terminar para no dejar los datos de prueba en las tablas. Los contadores de ID de MySQL pueden avanzar aunque se reviertan los cambios.
 
 Para comprobar la interfaz web:
 
@@ -87,6 +95,17 @@ Para comprobar la interfaz web:
 4. Intentar registrar el mismo código y verificar que no se duplica.
 5. Eliminar el producto de prueba y comprobar que ya no aparece en el inventario.
 6. Consultar MySQL Workbench para verificar los cambios.
+7. En Movimientos, registrar una entrada y comprobar que aumenten las existencias. Registrar una salida con un motivo y comprobar que disminuyan.
+8. Intentar registrar una salida superior al stock disponible y una salida sin motivo. Comprobar que no se registren.
+9. Consultar el historial y verificar la fecha, el producto, el tipo, la cantidad, el usuario y el proveedor o motivo correspondiente.
+
+Realizar estas operaciones únicamente con productos ficticios. Los movimientos registrados desde el navegador se guardan en la base de datos de prueba; no se revierten automáticamente.
+
+### Resultados de las pruebas de movimientos
+
+Para las pruebas desde Brave utilicé un teclado mecánico que tenía cero unidades. Registré una entrada de 20 unidades, una salida de 5 por venta y otra entrada de 10. También intenté registrar una salida superior a las existencias, una salida sin motivo y entradas con cantidades de cero y negativas. El sistema rechazó estas operaciones y en el historial quedaron los tres movimientos válidos. Al consultar el inventario comprobé que el producto tenía 25 unidades. También comprobé que al seleccionar un producto se mostraran sus existencias y que el motivo de salida solo apareciera al seleccionar Salida.
+
+Desde la terminal ejecuté `PruebaMovimiento` y las 11 comprobaciones fueron correctas. También ejecuté `PruebaMovimientosMySql`, que comprobó las entradas, las salidas, el historial y la reversión de los cambios cuando se produce un error en la base de datos.
 
 Al terminar, detener la aplicación y cerrar las terminales para retirar las variables de conexión.
 

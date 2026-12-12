@@ -57,8 +57,30 @@ public class ProductoDao {
         }
     }
 
+    public Optional<Producto> buscarParaMovimiento(Connection conexion, long idProducto) throws SQLException {
+        // Se bloquea el producto mientras se actualizan sus existencias.
+        String sql = "SELECT " + CAMPOS + " FROM Producto WHERE id_producto = ? FOR UPDATE";
+        try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setLong(1, idProducto);
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                return resultado.next() ? Optional.of(leerProducto(resultado)) : Optional.empty();
+            }
+        }
+    }
+
+    public void actualizarStock(Connection conexion, long idProducto, int cantidad) throws SQLException {
+        String sql = "UPDATE Producto SET stock_actual = ? WHERE id_producto = ?";
+        try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setInt(1, cantidad);
+            sentencia.setLong(2, idProducto);
+            if (sentencia.executeUpdate() != 1) {
+                throw new SQLException("No se pudieron actualizar las existencias.");
+            }
+        }
+    }
+
     public boolean actualizar(Connection conexion, Producto producto) throws SQLException {
-        // No se modifica el stock actual, ya que las entradas y salidas se manejarán en otro módulo.
+        // No se modifica el stock actual, ya que las entradas y salidas se manejan desde Movimientos.
         String sql = "UPDATE Producto SET codigo = ?, nombre = ?, precio = ?, stock_minimo = ?, "
                 + "id_categoria = ?, id_proveedor = ? WHERE id_producto = ?";
         try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {

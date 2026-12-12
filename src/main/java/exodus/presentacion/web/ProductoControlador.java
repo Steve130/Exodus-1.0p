@@ -59,8 +59,19 @@ public class ProductoControlador {
                     || (estado.equals("disponible") && !p.tieneStockBajo()))).toList();
             solicitud.setAttribute("productos", visibles);
             solicitud.setAttribute("total", productos.size());
-            solicitud.setAttribute("unidades", productos.stream().mapToLong(Producto::obtenerStockActual).sum());
-            solicitud.setAttribute("bajos", productos.stream().filter(Producto::tieneStockBajo).count());
+            long unidades = 0;
+            long bajos = 0;
+
+            for (Producto producto : productos) {
+                unidades += producto.obtenerStockActual();
+
+                if (producto.tieneStockBajo()) {
+                    bajos++;
+                }
+            }
+
+            solicitud.setAttribute("unidades", unidades);
+            solicitud.setAttribute("bajos", bajos);
             cargarCatalogos(solicitud);
             String mensaje = switch (parametro(solicitud, "resultado")) {
                 case "registrado" -> "Producto registrado correctamente.";
@@ -80,6 +91,7 @@ public class ProductoControlador {
     @PostMapping("/productos")
     public String guardar(HttpServletRequest solicitud, HttpServletResponse respuesta) {
         var sesion = solicitud.getSession(false);
+        // Se comprueba el token antes de aceptar los datos del formulario.
         if (sesion == null || sesion.getAttribute("token") == null
                 || !sesion.getAttribute("token").equals(solicitud.getParameter("token"))) {
             return mostrarError(solicitud, respuesta, 403, "La solicitud no es válida. Vuelva al inventario.");
