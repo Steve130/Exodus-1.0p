@@ -1,10 +1,12 @@
 package exodus;
 
 import exodus.aplicacion.ServicioProductos;
+import exodus.aplicacion.ServicioAlertas;
 import exodus.aplicacion.ServicioMovimientos;
 import exodus.infraestructura.ConexionMySql;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
@@ -24,6 +26,16 @@ public class ExodusAplicacion {
     @Bean
     public ServicioMovimientos servicioMovimientos(ConexionMySql conexion) {
         return new ServicioMovimientos(conexion);
+    }
+
+    @Bean
+    public ServicioAlertas servicioAlertas(ConexionMySql conexion) {
+        return new ServicioAlertas(conexion);
+    }
+
+    @Bean
+    public ApplicationRunner prepararAlertas(ServicioAlertas alertas) {
+        return argumentos -> alertas.actualizarExistentes();
     }
 
     @Bean

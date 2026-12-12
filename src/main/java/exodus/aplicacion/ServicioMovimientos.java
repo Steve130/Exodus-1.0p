@@ -12,11 +12,13 @@ import java.util.List;
 
 public class ServicioMovimientos {
     private final ConexionMySql conexion;
+    private final ServicioAlertas alertas;
     private final MovimientoDao movimientos = new MovimientoDao();
     private final ProductoDao productos = new ProductoDao();
 
     public ServicioMovimientos(ConexionMySql conexion) {
         this.conexion = conexion;
+        this.alertas = new ServicioAlertas(conexion);
     }
 
     public List<MovimientoRegistrado> listarMovimientos() throws SQLException {
@@ -53,5 +55,6 @@ public class ServicioMovimientos {
         int cantidad = movimiento.calcularStock(producto.obtenerStockActual());
         productos.actualizarStock(base, producto.obtenerIdProducto(), cantidad);
         movimientos.insertar(base, movimiento, idUsuario, producto.obtenerIdProveedor());
+        alertas.actualizarEnTransaccion(base, producto.obtenerIdProducto());
     }
 }

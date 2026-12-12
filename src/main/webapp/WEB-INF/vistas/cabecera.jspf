@@ -24,6 +24,7 @@
           <a class="nav-link <%= titulo.equals("Inventario") ? "active" : "" %>" href="<%= ruta %>/productos">Inventario</a>
           <a class="nav-link <%= titulo.contains("producto") ? "active" : "" %>" href="<%= ruta %>/productos?accion=nuevo">Productos</a>
           <a class="nav-link <%= titulo.equals("Movimientos") ? "active" : "" %>" href="<%= ruta %>/movimientos">Movimientos</a>
+          <a class="nav-link <%= titulo.equals("Alertas") ? "active" : "" %>" href="<%= ruta %>/alertas">Alertas</a>
         </div>
       </nav>
       <div class="sidebar-bottom"><p>Exodus 1.0</p></div>

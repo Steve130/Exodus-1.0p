@@ -9,14 +9,18 @@ public class PruebaProducto {
         comprobar(producto.obtenerCodigo().equals("P-001"), "Código sin espacios externos");
         comprobar(producto.obtenerPrecio().equals(new BigDecimal("4500.00")), "Precio con dos decimales");
         comprobar(producto.tieneStockBajo(), "Stock inferior al mínimo");
-        comprobar(!new Producto(0, "P-002", "Bolígrafo", BigDecimal.ONE, 5, 5, 1, 1).tieneStockBajo(),
+        comprobar(new Producto(0, "P-002", "Bolígrafo", BigDecimal.ONE, 5, 5, 1, 1).tieneStockBajo(),
                 "Stock igual al mínimo");
+        comprobar(!new Producto(0, "P-002", "Bolígrafo", BigDecimal.ONE, 6, 5, 1, 1).tieneStockBajo(),
+                "Stock superior al mínimo");
+        comprobar(new Producto(0, "P-002", "Bolígrafo", BigDecimal.ONE, 0, 0, 1, 1).tieneStockBajo(),
+                "Stock agotado con mínimo cero");
         rechazar(() -> new Producto(0, "", "Producto", BigDecimal.ONE, 0, 0, 1, 1), "Código vacío");
         rechazar(() -> new Producto(0, "P-003", "Producto", new BigDecimal("-1"), 0, 0, 1, 1), "Precio negativo");
         rechazar(() -> new Producto(0, "P-003", "Producto", new BigDecimal("1.001"), 0, 0, 1, 1), "Exceso de decimales");
         rechazar(() -> new Producto(0, "P-003", "Producto", BigDecimal.ONE, -1, 0, 1, 1), "Stock negativo");
         rechazar(() -> new Producto(0, "P-003", "Producto", BigDecimal.ONE, 0, 0, 0, 1), "ID de categoría inválido");
-        System.out.println("9 comprobaciones de dominio correctas.");
+        System.out.println("11 comprobaciones de dominio correctas.");
     }
 
     private static void comprobar(boolean condicion, String nombre) {

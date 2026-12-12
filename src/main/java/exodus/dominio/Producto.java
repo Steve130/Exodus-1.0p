@@ -46,6 +46,6 @@ public class Producto {
     public long obtenerIdProveedor() { return idProveedor; }
 
     public boolean tieneStockBajo() {
-        return stockActual < stockMinimo;
+        return stockActual <= stockMinimo;
     }
 }

@@ -15,6 +15,9 @@
   <div class="col-12 col-sm-4"><div class="stat"><strong><%= request.getAttribute("unidades") %></strong><span>Unidades en total</span></div></div>
   <div class="col-12 col-sm-4"><div class="stat"><strong><%= request.getAttribute("bajos") %></strong><span>Existencias bajas</span></div></div>
 </div>
+<% if (((Number) request.getAttribute("bajos")).longValue() > 0) { %>
+<p class="alert alert-warning" role="status">Hay productos que necesitan reposición. <a class="alert-link" href="<%= ruta %>/alertas">Consultar alertas</a>.</p>
+<% } %>
 <section class="panel inventory-panel">
   <% if (!mensaje.isEmpty()) { %><p class="alert alert-success" role="status"><%= Html.texto(mensaje) %></p><% } %>
   <form action="<%= ruta %>/productos" method="get">

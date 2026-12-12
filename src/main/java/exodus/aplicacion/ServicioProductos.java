@@ -11,11 +11,13 @@ import java.util.Optional;
 
 public class ServicioProductos {
     private final ConexionMySql conexion;
+    private final ServicioAlertas alertas;
     private final ProductoDao productos = new ProductoDao();
     private final CatalogoDao catalogos = new CatalogoDao();
 
     public ServicioProductos(ConexionMySql conexion) {
         this.conexion = conexion;
+        this.alertas = new ServicioAlertas(conexion);
     }
 
     public void verificarConexion() throws SQLException {
@@ -28,7 +30,15 @@ public class ServicioProductos {
 
     public long registrarProducto(Producto producto) throws SQLException {
         try (Connection base = conexion.abrir()) {
-            return productos.insertar(base, producto);
+            base.setAutoCommit(false);
+            try {
+                long idProducto = registrarEnTransaccion(base, producto);
+                base.commit();
+                return idProducto;
+            } catch (SQLException | RuntimeException error) {
+                revertir(base, error);
+                throw error;
+            }
         }
     }
 
@@ -46,13 +56,49 @@ public class ServicioProductos {
 
     public boolean actualizarProducto(Producto producto) throws SQLException {
         try (Connection base = conexion.abrir()) {
-            return productos.actualizar(base, producto);
+            base.setAutoCommit(false);
+            try {
+                boolean actualizado = actualizarEnTransaccion(base, producto);
+                base.commit();
+                return actualizado;
+            } catch (SQLException | RuntimeException error) {
+                revertir(base, error);
+                throw error;
+            }
         }
     }
 
     public boolean eliminarProducto(long idProducto) throws SQLException {
         try (Connection base = conexion.abrir()) {
             return productos.eliminar(base, idProducto);
+        }
+    }
+
+    long registrarEnTransaccion(Connection base, Producto producto) throws SQLException {
+        if (base.getAutoCommit()) {
+            throw new IllegalStateException("Se necesita una transacción para registrar el producto.");
+        }
+        long idProducto = productos.insertar(base, producto);
+        alertas.actualizarEnTransaccion(base, idProducto);
+        return idProducto;
+    }
+
+    boolean actualizarEnTransaccion(Connection base, Producto producto) throws SQLException {
+        if (base.getAutoCommit()) {
+            throw new IllegalStateException("Se necesita una transacción para actualizar el producto.");
+        }
+        if (!productos.actualizar(base, producto)) {
+            return false;
+        }
+        alertas.actualizarEnTransaccion(base, producto.obtenerIdProducto());
+        return true;
+    }
+
+    private void revertir(Connection base, Exception error) {
+        try {
+            base.rollback();
+        } catch (SQLException errorReversion) {
+            error.addSuppressed(errorReversion);
         }
     }
 
