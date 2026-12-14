@@ -31,4 +31,20 @@ public class Html {
         }
         return Long.toString(id);
     }
+
+    public static String nombrePermiso(String permiso) {
+        return switch (permiso) {
+            case "CONSULTAR_INVENTARIO" -> "Consultar inventario";
+            case "REGISTRAR_PRODUCTOS" -> "Registrar productos";
+            case "EDITAR_PRODUCTOS" -> "Editar productos";
+            case "ELIMINAR_PRODUCTOS" -> "Eliminar productos";
+            case "REGISTRAR_MOVIMIENTOS" -> "Registrar movimientos";
+            case "CONSULTAR_ALERTAS" -> "Consultar alertas";
+            case "GESTIONAR_USUARIOS" -> "Gestionar usuarios";
+            case "GENERAR_REPORTES" -> "Generar reportes";
+            case "GESTIONAR_RESPALDOS" -> "Gestionar respaldos";
+            case "CONSULTAR_BITACORA" -> "Consultar bitácora";
+            default -> permiso;
+        };
+    }
 }

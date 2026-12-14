@@ -16,7 +16,7 @@
   <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Estado de las alertas">
     <a class="btn <%= cerradas ? "btn-outline-light" : "btn-primary" %>" href="<%= ruta %>/alertas" <%= cerradas ? "" : "aria-current='page'" %>>Activas</a>
     <a class="btn <%= cerradas ? "btn-primary" : "btn-outline-light" %>" href="<%= ruta %>/alertas?estado=cerradas" <%= cerradas ? "aria-current='page'" : "" %>>Cerradas</a>
-    <a class="btn btn-outline-light" href="<%= ruta %>/movimientos">Registrar movimiento</a>
+    <% if (request.isUserInRole("REGISTRAR_MOVIMIENTOS")) { %><a class="btn btn-outline-light" href="<%= ruta %>/movimientos">Registrar movimiento</a><% } %>
   </div>
   <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla de alertas">
     <table class="table align-middle">
@@ -28,7 +28,7 @@
         <tr>
           <td><%= alerta.fecha().format(formato) %></td>
           <td><%= Html.texto(alerta.codigo()) %></td>
-          <td><a class="product-link" href="<%= ruta %>/productos?accion=editar&amp;id=<%= alerta.idProducto() %>"><%= Html.texto(alerta.producto()) %></a></td>
+          <td><% if (request.isUserInRole("EDITAR_PRODUCTOS")) { %><a class="product-link" href="<%= ruta %>/productos?accion=editar&amp;id=<%= alerta.idProducto() %>"><%= Html.texto(alerta.producto()) %></a><% } else { %><%= Html.texto(alerta.producto()) %><% } %></td>
           <td><%= alerta.stockActual() %></td>
           <td><%= alerta.stockMinimo() %></td>
           <td><span class="badge <%= cerradas ? "text-bg-secondary" : "text-bg-warning" %>"><%= cerradas ? "Cerrada" : "Activa" %></span></td>

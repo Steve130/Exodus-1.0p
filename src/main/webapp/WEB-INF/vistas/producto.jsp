@@ -17,7 +17,7 @@
   <% } %>
   <form method="post" action="<%= ruta %>/productos">
     <input type="hidden" name="accion" value="<%= editar ? "actualizar" : "registrar" %>">
-    <input type="hidden" name="token" value="<%= Html.texto(session.getAttribute("token")) %>">
+    <%@ include file="csrf.jspf" %>
     <% if (editar) { %><input type="hidden" name="id" value="<%= producto.obtenerIdProducto() %>"><% } %>
     <div class="row g-3">
       <div class="col-12 col-md-6"><label class="form-label" for="codigo">Código</label>

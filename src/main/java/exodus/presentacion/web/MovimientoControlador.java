@@ -6,7 +6,8 @@ import exodus.dominio.Movimiento;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.sql.SQLException;
-import java.util.UUID;
+import exodus.dominio.UsuarioSesion;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,9 +25,6 @@ public class MovimientoControlador {
     @GetMapping("/movimientos")
     public String consultar(HttpServletRequest solicitud, HttpServletResponse respuesta) {
         respuesta.setHeader("Cache-Control", "no-store");
-        if (solicitud.getSession().getAttribute("token") == null) {
-            solicitud.getSession().setAttribute("token", UUID.randomUUID().toString());
-        }
         try {
             solicitud.setAttribute("productos", productos.listarProductos());
             solicitud.setAttribute("movimientos", movimientos.listarMovimientos());
@@ -40,19 +38,19 @@ public class MovimientoControlador {
     }
 
     @PostMapping("/movimientos")
-    public String registrar(HttpServletRequest solicitud, HttpServletResponse respuesta) {
-        var sesion = solicitud.getSession(false);
-        // Se comprueba el token antes de aceptar los datos del formulario.
-        if (sesion == null || sesion.getAttribute("token") == null
-                || !sesion.getAttribute("token").equals(solicitud.getParameter("token"))) {
-            return mostrarError(solicitud, respuesta, 403, "La solicitud no es válida. Vuelva a Movimientos.");
+    public String registrar(HttpServletRequest solicitud, HttpServletResponse respuesta,
+            Authentication autenticacion) {
+        if (!(autenticacion.getPrincipal() instanceof UsuarioSesion usuario)) {
+            return mostrarError(solicitud, respuesta, 403, "No se pudo identificar al usuario de la sesión.");
         }
         try {
             Movimiento movimiento = new Movimiento(Long.parseLong(parametro(solicitud, "producto")),
                     parametro(solicitud, "tipo"), Integer.parseInt(parametro(solicitud, "cantidad")),
                     parametro(solicitud, "motivo"));
-            movimientos.registrar(movimiento);
+            movimientos.registrar(movimiento, usuario.id());
             return "redirect:/movimientos?resultado=registrado";
+        } catch (SecurityException error) {
+            return mostrarError(solicitud, respuesta, 403, "No tiene permiso para registrar movimientos.");
         } catch (NumberFormatException error) {
             return mostrarError(solicitud, respuesta, 400, "Seleccione un producto e ingrese una cantidad entera válida.");
         } catch (IllegalArgumentException error) {

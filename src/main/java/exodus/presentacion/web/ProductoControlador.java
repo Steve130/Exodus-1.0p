@@ -8,7 +8,6 @@ import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,20 +20,16 @@ public class ProductoControlador {
         this.servicio = servicio;
     }
 
-    @GetMapping("/")
-    public String inicio() {
-        return "redirect:/productos";
-    }
-
-    @GetMapping("/productos")
+    @GetMapping({"/productos", "/inventario"})
     public String consultar(HttpServletRequest solicitud, HttpServletResponse respuesta) {
         respuesta.setHeader("Cache-Control", "no-store");
-        if (solicitud.getSession().getAttribute("token") == null) {
-            solicitud.getSession().setAttribute("token", UUID.randomUUID().toString());
-        }
         try {
             String accion = parametro(solicitud, "accion");
             if (accion.equals("nuevo") || accion.equals("editar")) {
+                String permiso = accion.equals("nuevo") ? "REGISTRAR_PRODUCTOS" : "EDITAR_PRODUCTOS";
+                if (!solicitud.isUserInRole(permiso)) {
+                    return mostrarError(solicitud, respuesta, 403, "No tiene permiso para realizar esta operación.");
+                }
                 Producto producto = null;
                 if (accion.equals("editar")) {
                     producto = servicio.buscarProducto(id(solicitud)).orElse(null);
@@ -90,13 +85,16 @@ public class ProductoControlador {
 
     @PostMapping("/productos")
     public String guardar(HttpServletRequest solicitud, HttpServletResponse respuesta) {
-        var sesion = solicitud.getSession(false);
-        // Se comprueba el token antes de aceptar los datos del formulario.
-        if (sesion == null || sesion.getAttribute("token") == null
-                || !sesion.getAttribute("token").equals(solicitud.getParameter("token"))) {
-            return mostrarError(solicitud, respuesta, 403, "La solicitud no es válida. Vuelva al inventario.");
-        }
         String accion = parametro(solicitud, "accion");
+        String permiso = switch (accion) {
+            case "registrar" -> "REGISTRAR_PRODUCTOS";
+            case "actualizar" -> "EDITAR_PRODUCTOS";
+            case "eliminar" -> "ELIMINAR_PRODUCTOS";
+            default -> "";
+        };
+        if (permiso.isEmpty() || !solicitud.isUserInRole(permiso)) {
+            return mostrarError(solicitud, respuesta, 403, "No tiene permiso para realizar esta operación.");
+        }
         try {
             String resultado;
             switch (accion) {

@@ -14,21 +14,46 @@
   <a href="#contenido" class="skip-link">Saltar al contenido</a>
   <div class="layout">
     <aside class="sidebar">
-      <a class="brand" href="<%= ruta %>/productos">
+      <a class="brand" href="<%= ruta %>/">
         <img src="<%= ruta %>/exodus-icon.svg" width="48" height="48" alt="">
         <span><strong>Exodus 1.0</strong><small>Gestión de inventarios</small></span>
       </a>
       <nav aria-label="Navegación principal">
+        <% if (request.getUserPrincipal() == null) { %>
+        <p class="nav-heading">ACCESO</p>
+        <div class="nav nav-pills"><a class="nav-link active" href="<%= ruta %>/acceso">Iniciar sesión</a></div>
+        <% } else { %>
         <p class="nav-heading">SECCIONES</p>
         <div class="nav nav-pills">
+          <% if (request.isUserInRole("CONSULTAR_INVENTARIO")) { %>
           <a class="nav-link <%= titulo.equals("Inventario") ? "active" : "" %>" href="<%= ruta %>/productos">Inventario</a>
+          <% } if (request.isUserInRole("REGISTRAR_PRODUCTOS")) { %>
           <a class="nav-link <%= titulo.contains("producto") ? "active" : "" %>" href="<%= ruta %>/productos?accion=nuevo">Productos</a>
+          <% } if (request.isUserInRole("REGISTRAR_MOVIMIENTOS")) { %>
           <a class="nav-link <%= titulo.equals("Movimientos") ? "active" : "" %>" href="<%= ruta %>/movimientos">Movimientos</a>
+          <% } if (request.isUserInRole("CONSULTAR_ALERTAS")) { %>
           <a class="nav-link <%= titulo.equals("Alertas") ? "active" : "" %>" href="<%= ruta %>/alertas">Alertas</a>
+          <% } if (request.isUserInRole("GESTIONAR_USUARIOS")) { %>
+          <a class="nav-link <%= titulo.equals("Usuarios") || titulo.endsWith("usuario") ? "active" : "" %>" href="<%= ruta %>/usuarios">Usuarios</a>
+          <% } if (!request.isUserInRole("CONSULTAR_INVENTARIO") && !request.isUserInRole("GESTIONAR_USUARIOS")) { %>
+          <a class="nav-link <%= titulo.equals("Inicio") ? "active" : "" %>" href="<%= ruta %>/">Inicio</a>
+          <% } %>
         </div>
+        <% } %>
       </nav>
-      <div class="sidebar-bottom"><p>Exodus 1.0</p></div>
+      <div class="sidebar-bottom">
+        <% if (request.getUserPrincipal() != null) { %>
+        <form method="post" action="<%= ruta %>/salir">
+          <%@ include file="csrf.jspf" %>
+          <button class="btn btn-outline-light logout" type="submit">Cerrar sesión</button>
+        </form>
+        <% } %>
+        <p>Exodus 1.0</p>
+      </div>
     </aside>
     <div class="workspace">
-      <header class="topbar"><span>Exodus 1.0 / <%= Html.texto(titulo) %></span></header>
+      <header class="topbar">
+        <span>Exodus 1.0 / <%= Html.texto(titulo) %></span>
+        <% if (request.getUserPrincipal() != null) { %><span><%= Html.texto(request.getRemoteUser()) %></span><% } %>
+      </header>
       <main id="contenido" class="content" tabindex="-1">

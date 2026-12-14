@@ -6,6 +6,7 @@ import exodus.dominio.Producto;
 import exodus.infraestructura.ConexionMySql;
 import exodus.infraestructura.MovimientoDao;
 import exodus.infraestructura.ProductoDao;
+import exodus.infraestructura.UsuarioDao;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
@@ -27,11 +28,13 @@ public class ServicioMovimientos {
         }
     }
 
-    public void registrar(Movimiento movimiento) throws SQLException {
+    public void registrar(Movimiento movimiento, long idUsuario) throws SQLException {
         try (Connection base = conexion.abrir()) {
             base.setAutoCommit(false);
             try {
-                long idUsuario = movimientos.buscarUsuarioDemostracion(base);
+                if (!new UsuarioDao().tienePermiso(base, idUsuario, "REGISTRAR_MOVIMIENTOS")) {
+                    throw new SecurityException("El usuario no tiene permiso para registrar movimientos.");
+                }
                 registrarEnTransaccion(base, movimiento, idUsuario);
                 base.commit();
             } catch (SQLException | RuntimeException error) {

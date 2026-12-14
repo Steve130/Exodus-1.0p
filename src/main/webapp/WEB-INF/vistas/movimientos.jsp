@@ -14,12 +14,12 @@
 <section class="panel mb-3" aria-labelledby="registro-movimiento">
   <h2 id="registro-movimiento">Registrar movimiento</h2>
   <% if (!mensaje.isEmpty()) { %><p class="alert alert-success" role="status"><%= Html.texto(mensaje) %></p><% } %>
-  <p class="note mt-0 mb-3">Usuario de demostración local. El inicio de sesión aún no está implementado.</p>
+  <p class="note mt-0 mb-3">El movimiento se registra con el usuario de la sesión actual.</p>
   <% if (productos.isEmpty()) { %>
   <p>No hay productos registrados. <a href="<%= ruta %>/productos?accion=nuevo">Registrar un producto</a>.</p>
   <% } else { %>
   <form method="post" action="<%= ruta %>/movimientos">
-    <input type="hidden" name="token" value="<%= Html.texto(session.getAttribute("token")) %>">
+    <%@ include file="csrf.jspf" %>
     <div class="row g-3">
       <div class="col-12 col-md-6">
         <label class="form-label" for="producto">Producto</label>

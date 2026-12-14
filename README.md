@@ -12,7 +12,9 @@ Por ahora están disponibles las secciones de inventario, productos, movimientos
 
 Cuando las existencias de un producto llegan al mínimo o quedan por debajo, se genera una alerta. Si ya hay una activa, se conserva la misma. Al superar el mínimo, la alerta se cierra y queda disponible para consulta. El inventario muestra un aviso cuando hay productos que necesitan reposición. En Alertas se pueden consultar las activas y las cerradas. Las cantidades mostradas corresponden al inventario actual, no a las que había cuando se creó la alerta.
 
-Esta versión se debe ejecutar de forma local con datos de prueba. El inicio de sesión todavía no está implementado, por lo que los movimientos se asocian a un usuario ficticio de demostración. El resto de los módulos se integrará más adelante.
+Esta versión se debe ejecutar de forma local con datos de prueba. Se agregó el inicio de sesión con Spring Security. Los permisos se consultan en MySQL al iniciar sesión y se comprueban en las solicitudes web. Los nuevos movimientos se asocian al usuario de la sesión. El usuario ficticio se conserva para el historial y las pruebas, pero no puede iniciar sesión. El administrador inicial se crea desde la terminal. Desde Usuarios puede registrar, buscar, editar, activar y desactivar cuentas, asignar roles y consultar los permisos de cada rol. Las desactivaciones conservan el historial. Las modificaciones se registran en la bitácora; su interfaz se integrará con los demás módulos.
+
+Las contraseñas se guardan mediante BCrypt, no como texto. Después de cinco intentos fallidos consecutivos se bloquea la cuenta durante 15 minutos. Los intentos se guardan en MySQL y se reinician al acceder correctamente. Se utiliza el token de Spring Security para comprobar los formularios. La sesión se cierra después de 30 minutos de inactividad o cuando el usuario pulsa Cerrar sesión. Si se modifica o desactiva una cuenta, sus sesiones anteriores se invalidan en la siguiente solicitud. Los roles y permisos se vuelven a comprobar en MySQL. No se permite desactivar la propia cuenta ni cambiar su rol desde la interfaz.
 
 ## Organización del proyecto
 
@@ -35,7 +37,7 @@ Para registrar un movimiento se utiliza una transacción en MySQL. Si el registr
 
 - Java JDK 21.
 - Apache Maven.
-- Spring Boot 4.1.3 y Tomcat integrado (Maven descarga las dependencias).
+- Spring Boot 4.1.3, Spring Security y Tomcat integrado (Maven descarga las dependencias).
 - MySQL Server.
 - Visual Studio Code y MySQL Workbench (herramientas de apoyo).
 
@@ -47,7 +49,7 @@ Iniciar MySQL y abrir MySQL Workbench. Si la base de datos `exodus_1_0` no exist
 
 En caso de no tener categorías o proveedores, se pueden agregar datos de ejemplo ejecutando `sql/catalogos_ejemplo.sql`. Utilizar una base de datos de prueba.
 
-Antes de modificar una base de datos existente, realizar una copia de respaldo. Ejecutar `sql/preparar_movimientos.sql` desde MySQL Workbench. Este archivo agrega el identificador del proveedor a la tabla de movimientos y crea el usuario ficticio necesario para las pruebas. Se mantienen las doce tablas y no se eliminan los registros anteriores. El script se puede ejecutar nuevamente sin duplicar el usuario. Si hay movimientos anteriores, su proveedor no se modifica ni se supone cuál era. Para las alertas no se necesita otro script.
+Antes de modificar una base de datos existente, realizar una copia de respaldo. Ejecutar `sql/preparar_movimientos.sql` desde MySQL Workbench. Este archivo agrega el identificador del proveedor a la tabla de movimientos y crea el usuario ficticio necesario para las pruebas. Se mantienen las doce tablas y no se eliminan los registros anteriores. El script se puede ejecutar nuevamente sin duplicar el usuario. Si hay movimientos anteriores, su proveedor no se modifica ni se supone cuál era. Para las alertas no se necesita otro script. Ejecutar también `sql/preparar_usuarios.sql` para agregar roles y permisos, y `sql/preparar_acceso.sql` para guardar los intentos de acceso y el bloqueo. Ejecutar después `sql/preparar_sesiones.sql` para agregar la versión de acceso de cada cuenta. Se mantienen las doce tablas.
 
 ### 2. Configurar la conexión
 
@@ -68,10 +70,27 @@ Maven descarga las dependencias, compila el código y genera el archivo `exodus.
 
 ```powershell
 mvn clean package
+```
+
+La primera vez, crear el administrador inicial antes de iniciar el servidor. Utilizar un correo de prueba y una contraseña de al menos 8 caracteres (máximo 72 bytes). La contraseña se solicita en la terminal y no se guarda en el repositorio. Para las pruebas locales se puede utilizar una contraseña sencilla que no se use en otras cuentas.
+
+```powershell
+$env:EXODUS_ADMIN_NOMBRE = 'Administrador local'
+$env:EXODUS_ADMIN_CORREO = 'admin@example.com'
+$claveAdmin = Read-Host 'Contraseña del administrador' -AsSecureString
+$env:EXODUS_ADMIN_CLAVE = [System.Net.NetworkCredential]::new('', $claveAdmin).Password
+mvn exec:exec "-Dexec.executable=java" "-Dexec.classpathScope=runtime" "-Dexec.args=-cp %classpath exodus.presentacion.CrearAdministrador"
+Remove-Item Env:EXODUS_ADMIN_CLAVE, Env:EXODUS_ADMIN_NOMBRE, Env:EXODUS_ADMIN_CORREO
+$claveAdmin = $null
+```
+
+El comando no cambia la contraseña ni crea otra cuenta si ya existe un administrador. El administrador del sistema tiene permisos administrativos y no tiene acceso al inventario. Para probar los módulos operativos desde el navegador se necesitará una cuenta con los permisos correspondientes, que se puede crear desde Usuarios. Las cuentas de prueba de las pruebas automatizadas no necesitan iniciar sesión en el navegador.
+
+```powershell
 java -jar .\target\exodus.war
 ```
 
-Si Maven muestra un error, no ejecutar el segundo comando. Abrir `http://127.0.0.1:8080/exodus/` en el navegador. Si hay otro Tomcat utilizando el puerto 8080, detenerlo antes de iniciar la aplicación. Para detener el servidor, presionar Ctrl+C. No abrir el puerto a Internet.
+Si Maven muestra un error, no iniciar la aplicación. Abrir `http://127.0.0.1:8080/exodus/` en el navegador. Si hay otro Tomcat utilizando el puerto 8080, detenerlo antes de iniciar la aplicación. Para detener el servidor, presionar Ctrl+C. No abrir el puerto a Internet.
 
 ## Pruebas
 
@@ -86,13 +105,14 @@ mvn exec:exec "-Dexec.executable=java" "-Dexec.classpathScope=test" "-Dexec.args
 mvn exec:java "-Dexec.mainClass=exodus.PruebaMovimiento" "-Dexec.classpathScope=test"
 mvn exec:exec "-Dexec.executable=java" "-Dexec.classpathScope=test" "-Dexec.args=-cp %classpath exodus.aplicacion.PruebaMovimientosMySql"
 mvn exec:exec "-Dexec.executable=java" "-Dexec.classpathScope=test" "-Dexec.args=-cp %classpath exodus.aplicacion.PruebaAlertasMySql"
+mvn exec:exec "-Dexec.executable=java" "-Dexec.classpathScope=test" "-Dexec.args=-cp %classpath exodus.aplicacion.PruebaAccesoMySql"
 ```
 
 Las pruebas que utilizan MySQL se ejecutan con `exec:exec` para que cada una se inicie en un proceso de Java independiente. Así se evita el aviso de Maven que aparecía al finalizar las pruebas con `exec:java`.
 
 Las pruebas de CRUD, movimientos y alertas en MySQL utilizan una transacción y revierten los cambios al terminar para no dejar los datos de prueba en las tablas. Los contadores de ID de MySQL pueden avanzar aunque se reviertan los cambios.
 
-Para comprobar la interfaz web:
+Para comprobar los módulos operativos de la interfaz web se necesita iniciar sesión con un usuario que tenga los permisos correspondientes:
 
 1. Consultar el inventario y utilizar los filtros por nombre o código, categoría y estado.
 2. Registrar un producto ficticio con un código que no exista, precio, cantidad, categoría, proveedor y existencias mínimas. Para probar la eliminación sin historial, asignar una cantidad superior al mínimo.
@@ -129,6 +149,28 @@ Volví a ejecutar las pruebas de productos, CRUD y dominio de movimientos. Las 1
 También volví a ejecutar las pruebas de CRUD, movimientos y alertas con `exec:exec`. Las tres terminaron correctamente y ya no apareció el aviso del hilo de limpieza de MySQL. En total se superaron 47 comprobaciones. Algunos mensajes con tildes se mostraron con caracteres incorrectos en la terminal de Windows, pero las operaciones y las pruebas terminaron correctamente.
 
 Al terminar, detener la aplicación y cerrar las terminales para retirar las variables de conexión.
+
+### Pruebas de acceso
+
+Para comprobar la validación de las credenciales, el bloqueo, los permisos y las cuentas inactivas, ejecutar con las variables de conexión configuradas:
+
+```powershell
+mvn test-compile
+mvn exec:exec "-Dexec.executable=java" "-Dexec.classpathScope=test" "-Dexec.args=-cp %classpath exodus.aplicacion.PruebaAccesoMySql"
+```
+
+La cuenta ficticia de esta prueba se crea dentro de una transacción y se revierte al terminar. Para comprobar el acceso del administrador inicial, abrir Exodus sin sesión, iniciar sesión, intentar abrir directamente `/exodus/productos` y cerrar sesión. El acceso directo al inventario debe ser rechazado. No compartir las credenciales de acceso ni abrir el servidor a Internet. La consola Java anterior se conserva como herramienta de desarrollo local y no utiliza la autenticación web.
+
+### Pruebas de usuarios
+
+Después de preparar las tablas, ejecutar con las variables de conexión configuradas:
+
+```powershell
+mvn test-compile
+mvn exec:exec "-Dexec.executable=java" "-Dexec.classpathScope=test" "-Dexec.args=-cp %classpath exodus.aplicacion.PruebaUsuariosMySql"
+```
+
+La prueba utiliza cuentas ficticias en una transacción que se revierte al finalizar. Desde el navegador, iniciar sesión como administrador, registrar una cuenta de supervisor con correo de ejemplo y una contraseña de al menos ocho caracteres, intentar registrar un correo duplicado, editar los datos y comprobar sus permisos. Iniciar sesión con esa cuenta en otra ventana privada y verificar que puede consultar inventario, movimientos y alertas, pero no Usuarios. Desactivar la cuenta desde la sesión de administrador y comprobar que pierde el acceso al actualizar la ventana privada. Activarla de nuevo y verificar el inicio de sesión. No utilizar contraseñas de otras cuentas. Los cambios realizados desde la interfaz se conservan en la base de datos de prueba.
 
 ## Repositorio
 

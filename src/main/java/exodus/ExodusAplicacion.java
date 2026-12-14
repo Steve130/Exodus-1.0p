@@ -1,6 +1,8 @@
 package exodus;
 
 import exodus.aplicacion.ServicioProductos;
+import exodus.aplicacion.ServicioAcceso;
+import exodus.aplicacion.ServicioUsuarios;
 import exodus.aplicacion.ServicioAlertas;
 import exodus.aplicacion.ServicioMovimientos;
 import exodus.infraestructura.ConexionMySql;
@@ -21,6 +23,16 @@ public class ExodusAplicacion {
             @Value("${EXODUS_DB_USER}") String usuario,
             @Value("${EXODUS_DB_PASSWORD}") String clave) {
         return new ConexionMySql(url, usuario, clave);
+    }
+
+    @Bean
+    public ServicioAcceso servicioAcceso(ConexionMySql conexion) {
+        return new ServicioAcceso(conexion);
+    }
+
+    @Bean
+    public ServicioUsuarios servicioUsuarios(ConexionMySql conexion) {
+        return new ServicioUsuarios(conexion);
     }
 
     @Bean

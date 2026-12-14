@@ -16,7 +16,7 @@
   <div class="col-12 col-sm-4"><div class="stat"><strong><%= request.getAttribute("bajos") %></strong><span>Existencias bajas</span></div></div>
 </div>
 <% if (((Number) request.getAttribute("bajos")).longValue() > 0) { %>
-<p class="alert alert-warning" role="status">Hay productos que necesitan reposición. <a class="alert-link" href="<%= ruta %>/alertas">Consultar alertas</a>.</p>
+<p class="alert alert-warning" role="status">Hay productos que necesitan reposición.<% if (request.isUserInRole("CONSULTAR_ALERTAS")) { %> <a class="alert-link" href="<%= ruta %>/alertas">Consultar alertas</a>.<% } %></p>
 <% } %>
 <section class="panel inventory-panel">
   <% if (!mensaje.isEmpty()) { %><p class="alert alert-success" role="status"><%= Html.texto(mensaje) %></p><% } %>
@@ -24,7 +24,7 @@
     <div class="filters">
       <label class="visually-hidden" for="buscar">Buscar producto</label>
       <input class="form-control" type="search" id="buscar" name="buscar" placeholder="Buscar producto" value="<%= Html.texto(request.getParameter("buscar")) %>">
-      <a class="btn btn-primary" href="<%= ruta %>/productos?accion=nuevo">Nuevo producto</a>
+      <% if (request.isUserInRole("REGISTRAR_PRODUCTOS")) { %><a class="btn btn-primary" href="<%= ruta %>/productos?accion=nuevo">Nuevo producto</a><% } %>
     </div>
     <div class="inventory-filters">
       <div><label class="form-label" for="categoria">Categoría</label>
@@ -52,19 +52,20 @@
       <% for (Producto producto : productos) { %>
         <tr>
           <td><%= Html.texto(producto.obtenerCodigo()) %></td>
-          <td><a class="product-link" href="<%= ruta %>/productos?accion=editar&amp;id=<%= producto.obtenerIdProducto() %>"><%= Html.texto(producto.obtenerNombre()) %></a></td>
+          <td><% if (request.isUserInRole("EDITAR_PRODUCTOS")) { %><a class="product-link" href="<%= ruta %>/productos?accion=editar&amp;id=<%= producto.obtenerIdProducto() %>"><%= Html.texto(producto.obtenerNombre()) %></a><% } else { %><%= Html.texto(producto.obtenerNombre()) %><% } %></td>
           <td><%= Html.texto(Html.nombreCatalogo(categorias, producto.obtenerIdCategoria())) %></td>
           <td><%= producto.obtenerPrecio().toPlainString() %></td>
           <td><%= producto.obtenerStockActual() %></td>
           <td><%= producto.tieneStockBajo() ? "Bajo stock" : "Disponible" %></td>
           <td><div class="d-flex gap-2">
-            <a class="btn btn-sm btn-outline-light" href="<%= ruta %>/productos?accion=editar&amp;id=<%= producto.obtenerIdProducto() %>">Editar</a>
+            <% if (request.isUserInRole("EDITAR_PRODUCTOS")) { %><a class="btn btn-sm btn-outline-light" href="<%= ruta %>/productos?accion=editar&amp;id=<%= producto.obtenerIdProducto() %>">Editar</a><% } if (request.isUserInRole("ELIMINAR_PRODUCTOS")) { %>
             <form method="post" action="<%= ruta %>/productos" onsubmit="return confirm('¿Eliminar este producto?');">
               <input type="hidden" name="accion" value="eliminar">
               <input type="hidden" name="id" value="<%= producto.obtenerIdProducto() %>">
-              <input type="hidden" name="token" value="<%= Html.texto(session.getAttribute("token")) %>">
+              <%@ include file="csrf.jspf" %>
               <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
             </form>
+            <% } if (!request.isUserInRole("EDITAR_PRODUCTOS") && !request.isUserInRole("ELIMINAR_PRODUCTOS")) { %>—<% } %>
           </div></td>
         </tr>
       <% } if (productos.isEmpty()) { %>
