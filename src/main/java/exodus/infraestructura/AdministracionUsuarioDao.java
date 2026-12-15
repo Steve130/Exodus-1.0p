@@ -129,13 +129,4 @@ public class AdministracionUsuarioDao {
             sentencia.executeUpdate();
         }
     }
-
-    public void registrarAccion(Connection base, long actor, String accion) throws SQLException {
-        try (PreparedStatement sentencia = base.prepareStatement(
-                "INSERT INTO RegistroBitacora (accion, id_usuario) VALUES (?, ?)")) {
-            sentencia.setString(1, accion);
-            sentencia.setLong(2, actor);
-            sentencia.executeUpdate();
-        }
-    }
 }

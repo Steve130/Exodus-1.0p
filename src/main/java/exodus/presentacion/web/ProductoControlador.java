@@ -2,6 +2,8 @@ package exodus.presentacion.web;
 
 import exodus.aplicacion.ServicioProductos;
 import exodus.dominio.Producto;
+import exodus.dominio.UsuarioSesion;
+import org.springframework.security.core.Authentication;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.math.BigDecimal;
@@ -84,7 +86,10 @@ public class ProductoControlador {
     }
 
     @PostMapping("/productos")
-    public String guardar(HttpServletRequest solicitud, HttpServletResponse respuesta) {
+    public String guardar(HttpServletRequest solicitud, HttpServletResponse respuesta, Authentication autenticacion) {
+        if (!(autenticacion.getPrincipal() instanceof UsuarioSesion usuario)) {
+            return mostrarError(solicitud, respuesta, 403, "No se pudo identificar al usuario de la sesión.");
+        }
         String accion = parametro(solicitud, "accion");
         String permiso = switch (accion) {
             case "registrar" -> "REGISTRAR_PRODUCTOS";
@@ -100,20 +105,20 @@ public class ProductoControlador {
             switch (accion) {
                 case "registrar" -> {
                     servicio.registrarProducto(leerProducto(solicitud, 0,
-                            Integer.parseInt(parametro(solicitud, "cantidad"))));
+                            Integer.parseInt(parametro(solicitud, "cantidad"))), usuario.id());
                     resultado = "registrado";
                 }
                 case "actualizar" -> {
                     long identificador = id(solicitud);
                     Producto anterior = servicio.buscarProducto(identificador).orElse(null);
                     if (anterior == null || !servicio.actualizarProducto(
-                            leerProducto(solicitud, identificador, anterior.obtenerStockActual()))) {
+                            leerProducto(solicitud, identificador, anterior.obtenerStockActual()), usuario.id())) {
                         return mostrarError(solicitud, respuesta, 404, "Producto no encontrado.");
                     }
                     resultado = "actualizado";
                 }
                 case "eliminar" -> {
-                    if (!servicio.eliminarProducto(id(solicitud))) {
+                    if (!servicio.eliminarProducto(id(solicitud), usuario.id())) {
                         return mostrarError(solicitud, respuesta, 404, "Producto no encontrado.");
                     }
                     resultado = "eliminado";

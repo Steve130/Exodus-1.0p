@@ -15,7 +15,7 @@ PREPARE sentencia FROM @consulta;
 EXECUTE sentencia;
 DEALLOCATE PREPARE sentencia;
 
--- Usuario ficticio para las pruebas locales mientras no exista el inicio de sesión.
+-- Usuario de demostración que se conserva para el historial de movimientos.
 INSERT INTO Rol (nombre)
 SELECT 'Demostración local'
 WHERE NOT EXISTS (SELECT 1 FROM Rol WHERE nombre = 'Demostración local');

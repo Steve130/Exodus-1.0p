@@ -2,6 +2,7 @@ package exodus.aplicacion;
 
 import exodus.dominio.Producto;
 import exodus.infraestructura.ConexionMySql;
+import exodus.infraestructura.BitacoraDao;
 import exodus.infraestructura.CatalogoDao;
 import exodus.infraestructura.ProductoDao;
 import java.sql.Connection;
@@ -29,10 +30,15 @@ public class ServicioProductos {
     }
 
     public long registrarProducto(Producto producto) throws SQLException {
+        return registrarProducto(producto, 0);
+    }
+
+    public long registrarProducto(Producto producto, long idUsuario) throws SQLException {
         try (Connection base = conexion.abrir()) {
             base.setAutoCommit(false);
             try {
                 long idProducto = registrarEnTransaccion(base, producto);
+                if (idUsuario > 0) new BitacoraDao().registrar(base, "Producto registrado. ID: " + idProducto, idUsuario);
                 base.commit();
                 return idProducto;
             } catch (SQLException | RuntimeException error) {
@@ -55,10 +61,15 @@ public class ServicioProductos {
     }
 
     public boolean actualizarProducto(Producto producto) throws SQLException {
+        return actualizarProducto(producto, 0);
+    }
+
+    public boolean actualizarProducto(Producto producto, long idUsuario) throws SQLException {
         try (Connection base = conexion.abrir()) {
             base.setAutoCommit(false);
             try {
                 boolean actualizado = actualizarEnTransaccion(base, producto);
+                if (actualizado && idUsuario > 0) new BitacoraDao().registrar(base, "Producto actualizado. ID: " + producto.obtenerIdProducto(), idUsuario);
                 base.commit();
                 return actualizado;
             } catch (SQLException | RuntimeException error) {
@@ -71,6 +82,21 @@ public class ServicioProductos {
     public boolean eliminarProducto(long idProducto) throws SQLException {
         try (Connection base = conexion.abrir()) {
             return productos.eliminar(base, idProducto);
+        }
+    }
+
+    public boolean eliminarProducto(long idProducto, long idUsuario) throws SQLException {
+        try (Connection base = conexion.abrir()) {
+            base.setAutoCommit(false);
+            try {
+                boolean eliminado = productos.eliminar(base, idProducto);
+                if (eliminado) new BitacoraDao().registrar(base, "Producto eliminado. ID: " + idProducto, idUsuario);
+                base.commit();
+                return eliminado;
+            } catch (SQLException | RuntimeException error) {
+                revertir(base, error);
+                throw error;
+            }
         }
     }
 

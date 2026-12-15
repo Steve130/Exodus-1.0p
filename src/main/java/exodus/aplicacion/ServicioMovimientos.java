@@ -36,6 +36,8 @@ public class ServicioMovimientos {
                     throw new SecurityException("El usuario no tiene permiso para registrar movimientos.");
                 }
                 registrarEnTransaccion(base, movimiento, idUsuario);
+                new exodus.infraestructura.BitacoraDao().registrar(base, "Movimiento registrado. Producto ID: "
+                        + movimiento.obtenerIdProducto(), idUsuario);
                 base.commit();
             } catch (SQLException | RuntimeException error) {
                 // Si falla el registro, se revierte también el cambio de existencias.

@@ -27,7 +27,7 @@ public class FiltroSesion extends OncePerRequestFilter {
             var permisos = autenticacion.getAuthorities().stream().map(GrantedAuthority::getAuthority)
                     .filter(p -> p.startsWith("ROLE_")).map(p -> p.substring(5)).sorted().toList();
             try {
-                // Una modificación de cuenta invalida las sesiones anteriores en la siguiente solicitud.
+                // Si se modificó la cuenta, se cierra la sesión anterior al volver a consultar el sistema.
                 if (!servicio.sesionVigente(usuario, permisos)) {
                     SecurityContextHolder.clearContext();
                     var sesion = solicitud.getSession(false);

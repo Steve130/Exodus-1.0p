@@ -4,6 +4,7 @@ import exodus.dominio.Rol;
 import exodus.dominio.Usuario;
 import exodus.dominio.UsuarioSesion;
 import exodus.infraestructura.AdministracionUsuarioDao;
+import exodus.infraestructura.BitacoraDao;
 import exodus.infraestructura.ConexionMySql;
 import exodus.infraestructura.UsuarioDao;
 import java.sql.Connection;
@@ -16,6 +17,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 public class ServicioUsuarios {
     private final ConexionMySql conexion;
     private final AdministracionUsuarioDao usuarios = new AdministracionUsuarioDao();
+    private final BitacoraDao bitacora = new BitacoraDao();
     private final BCryptPasswordEncoder cifrado = new BCryptPasswordEncoder(12);
 
     public ServicioUsuarios(ConexionMySql conexion) {
@@ -74,7 +76,7 @@ public class ServicioUsuarios {
         }
         if (id == 0) {
             long nuevo = usuarios.registrar(base, nombreLimpio, correoLimpio, hash, rol);
-            usuarios.registrarAccion(base, actor.id(), "Registro de usuario ID " + nuevo);
+            bitacora.registrar(base, "Registro de usuario ID " + nuevo, actor.id());
         } else {
             Usuario anterior = obtenerEditable(base, id);
             if (id == actor.id() && anterior.idRol() != rol) {
@@ -84,7 +86,7 @@ public class ServicioUsuarios {
                 protegerUltimoAdministrador(base, rolAdmin, id);
             }
             usuarios.actualizar(base, id, nombreLimpio, correoLimpio, rol, hash);
-            usuarios.registrarAccion(base, actor.id(), "Modificación de usuario ID " + id);
+            bitacora.registrar(base, "Modificación de usuario ID " + id, actor.id());
         }
     }
 
@@ -115,7 +117,8 @@ public class ServicioUsuarios {
         }
         if (anterior.activo() != activo) {
             usuarios.cambiarEstado(base, id, activo);
-            usuarios.registrarAccion(base, actor.id(), (activo ? "Activación" : "Desactivación") + " de usuario ID " + id);
+            bitacora.registrar(base, (activo ? "Activación" : "Desactivación")
+                    + " de usuario ID " + id, actor.id());
         }
     }
 

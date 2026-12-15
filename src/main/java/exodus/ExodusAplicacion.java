@@ -5,6 +5,7 @@ import exodus.aplicacion.ServicioAcceso;
 import exodus.aplicacion.ServicioUsuarios;
 import exodus.aplicacion.ServicioAlertas;
 import exodus.aplicacion.ServicioMovimientos;
+import exodus.aplicacion.ServicioReportes;
 import exodus.infraestructura.ConexionMySql;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
@@ -53,5 +54,11 @@ public class ExodusAplicacion {
     @Bean
     public ServicioProductos servicioProductos(ConexionMySql conexion) {
         return new ServicioProductos(conexion);
+    }
+
+    @Bean
+    public ServicioReportes servicioReportes(ServicioProductos productos,
+            ServicioMovimientos movimientos) {
+        return new ServicioReportes(productos, movimientos);
     }
 }

@@ -6,3 +6,4 @@ config.properties
 *.log
 .vscode/
 .idea/
+revision-exodus.txt

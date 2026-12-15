@@ -33,6 +33,12 @@
           <a class="nav-link <%= titulo.equals("Movimientos") ? "active" : "" %>" href="<%= ruta %>/movimientos">Movimientos</a>
           <% } if (request.isUserInRole("CONSULTAR_ALERTAS")) { %>
           <a class="nav-link <%= titulo.equals("Alertas") ? "active" : "" %>" href="<%= ruta %>/alertas">Alertas</a>
+          <% } if (request.isUserInRole("GENERAR_REPORTES")) { %>
+          <a class="nav-link <%= titulo.equals("Reportes") ? "active" : "" %>" href="<%= ruta %>/reportes">Reportes</a>
+          <% } if (request.isUserInRole("CONSULTAR_BITACORA")) { %>
+          <a class="nav-link <%= titulo.equals("Bitácora") ? "active" : "" %>" href="<%= ruta %>/bitacora">Bitácora</a>
+          <% } if (request.isUserInRole("GESTIONAR_RESPALDOS")) { %>
+          <a class="nav-link <%= titulo.equals("Respaldos") ? "active" : "" %>" href="<%= ruta %>/respaldos">Respaldos</a>
           <% } if (request.isUserInRole("GESTIONAR_USUARIOS")) { %>
           <a class="nav-link <%= titulo.equals("Usuarios") || titulo.endsWith("usuario") ? "active" : "" %>" href="<%= ruta %>/usuarios">Usuarios</a>
           <% } if (!request.isUserInRole("CONSULTAR_INVENTARIO") && !request.isUserInRole("GESTIONAR_USUARIOS")) { %>
