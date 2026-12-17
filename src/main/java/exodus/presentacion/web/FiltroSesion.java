@@ -34,10 +34,18 @@ public class FiltroSesion extends OncePerRequestFilter {
                     if (sesion != null) {
                         sesion.invalidate();
                     }
-                    respuesta.sendRedirect(solicitud.getContextPath() + "/acceso?sesion");
+                    if (solicitud.getServletPath().startsWith("/api/")) {
+                        SeguridadApi.mensaje(respuesta, 401, "La sesión ya no está vigente.");
+                    } else {
+                        respuesta.sendRedirect(solicitud.getContextPath() + "/acceso?sesion");
+                    }
                     return;
                 }
             } catch (SQLException error) {
+                if (solicitud.getServletPath().startsWith("/api/")) {
+                    SeguridadApi.mensaje(respuesta, 503, "No se pudo comprobar la sesión.");
+                    return;
+                }
                 respuesta.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
                 respuesta.setContentType("text/plain;charset=UTF-8");
                 respuesta.getWriter().write("No se pudo comprobar la sesión. Intenta nuevamente.");

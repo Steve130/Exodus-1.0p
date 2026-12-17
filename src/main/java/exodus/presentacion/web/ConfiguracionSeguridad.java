@@ -12,6 +12,7 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 @Configuration
 public class ConfiguracionSeguridad {
     @Bean
+    @org.springframework.core.annotation.Order(2)
     public SecurityFilterChain seguridad(HttpSecurity http, ProveedorAcceso proveedor, ServicioAcceso servicio) throws Exception {
         http.authenticationProvider(proveedor)
                 .addFilterBefore(new FiltroSesion(servicio), AuthorizationFilter.class)

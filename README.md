@@ -1,10 +1,10 @@
-# Exodus 1.0 - Módulo web con Spring Boot y React
+# Exodus 1.0 - Aplicación web y servicios REST
 
-GA7-220501096-AA4-EV03 - Componente front-end del proyecto formativo y proyectos de clase.
+GA7-220501096-AA5-EV03 - Diseño y desarrollo de servicios web - proyecto.
 
 ## Descripción
 
-Exodus 1.0 es un sistema de gestión de inventarios para pequeñas y medianas empresas. En esta versión utilicé Spring Boot y Spring MVC para integrar los módulos web de Exodus. Se mantuvo el diseño anterior con JSP, HTML, CSS y Bootstrap 5, y la conexión con MySQL mediante JDBC.
+Exodus 1.0 es un sistema de gestión de inventarios para pequeñas y medianas empresas. En esta versión utilicé Spring Boot y Spring MVC para integrar los módulos web de Exodus. Se mantuvo el diseño anterior con JSP, HTML, CSS y Bootstrap 5, y la conexión con MySQL mediante JDBC. Incorporé componentes de React y servicios web REST para utilizar las funciones del sistema mediante solicitudes HTTP.
 
 ## Funciones
 
@@ -25,7 +25,7 @@ Se mantienen las cuatro capas definidas para Exodus:
 - `exodus.dominio`: datos y validaciones de las entidades.
 - `exodus.aplicacion`: servicios y reglas de negocio.
 - `exodus.infraestructura`: conexión y consultas parametrizadas a MySQL.
-- `exodus.presentacion`: menú de consola y controladores web de Spring MVC.
+- `exodus.presentacion`: menú de consola, controladores web de Spring MVC y controladores REST.
 
 Las vistas JSP y los estilos están en `src/main/webapp`, la configuración en `src/main/resources`, los scripts de la base de datos en `sql` y las pruebas en `src/test/java`. La clase `ExodusAplicacion` inicia el servidor integrado.
 
@@ -33,7 +33,7 @@ Los controladores reciben las solicitudes y utilizan los servicios para realizar
 
 ## Componente front-end con React
 
-En esta versión incorporé React a las interfaces de Exodus, manteniendo el diseño anterior con JSP, CSS y Bootstrap.
+Incorporé React a las interfaces de Exodus, manteniendo el diseño anterior con JSP, CSS y Bootstrap.
 
 Organicé los componentes según las funciones de cada módulo, reutilizando campos, botones, tablas y mensajes. También utilicé estados de React para mostrar u ocultar las contraseñas y controlar los campos del formulario de movimientos.
 
@@ -67,6 +67,32 @@ La carpeta `node_modules` no se incluye en el repositorio.
 ### Comprobación de las interfaces
 
 El 17 de diciembre compilé el front-end y comprobé desde el navegador el funcionamiento del acceso, los formularios, los filtros y la navegación entre los módulos. Se mantuvo el diseño y el funcionamiento anterior de las interfaces.
+
+## Servicios web REST
+
+Implementé los servicios REST utilizando Spring Boot y los servicios de aplicación que ya estaban definidos en Exodus. Se conservan las interfaces JSP y React, las reglas de negocio y la estructura de la base de datos.
+
+La dirección base de la API es `http://127.0.0.1:8080/exodus/api`.
+
+Los servicios permiten realizar operaciones de acceso, inventario, productos, movimientos, alertas, reportes, usuarios, respaldos, bitácora y consulta de catálogos.
+
+Para el acceso utilicé la autenticación de Spring Security mediante sesiones. Las solicitudes conservan la cookie JSESSIONID y utilizan un token CSRF para las operaciones que modifican información. Cada servicio comprueba los permisos de la cuenta autenticada.
+
+Las rutas, métodos HTTP, permisos, parámetros, ejemplos de solicitudes y códigos de respuesta se describen en [API.md](API.md).
+
+### Comprobación de los servicios
+
+Realicé las pruebas de la API desde PowerShell y curl, utilizando una base de datos independiente.
+
+- Comprobé el acceso con los cinco roles, las restricciones de permisos y el rechazo de solicitudes POST y DELETE sin token CSRF.
+- Registré un producto con 10 unidades y modifiqué su precio. Registré una entrada de 5 unidades y una salida de 13. Las existencias quedaron en 2 unidades y se generó una alerta. Después registré otra entrada de 5 unidades y comprobé el cierre de la alerta.
+- Comprobé el rechazo de códigos duplicados, cantidades negativas, salidas superiores al stock y la eliminación de productos con movimientos asociados.
+- Generé reportes de inventario, movimientos y productos agotados. Abrí los archivos PDF y Excel descargados para revisar su contenido. También comprobé el rechazo de formatos inválidos y rangos de fechas invertidos.
+- Registré un usuario, modifiqué su nombre y rol, desactivé y reactivé su cuenta. Comprobé el rechazo de correos duplicados y contraseñas demasiado cortas.
+- Configuré la frecuencia de respaldo, generé y descargué una copia SQL. Modifiqué el precio de un producto de 30000 a 35000 y restauré la copia. Comprobé la recuperación de los datos y el cierre de sesión.
+- Consulté la bitácora y comprobé el cierre de sesión mediante la API.
+
+Finalmente, comprobé desde el navegador que las interfaces web continuaran funcionando y que se pudieran consultar los datos registrados mediante los servicios REST.
 
 ## Requisitos
 
@@ -189,7 +215,7 @@ Desde el navegador comprobé el rechazo de una salida superior al stock, el regi
 
 ## Alcance y uso local
 
-Esta versión corresponde al módulo web. El filtro de inventario por fechas muestra las existencias actuales de los productos que tuvieron movimientos durante el periodo, no las existencias de una fecha anterior.
+Esta versión comprende el módulo web y los servicios REST. El filtro de inventario por fechas muestra las existencias actuales de los productos que tuvieron movimientos durante el periodo, no las existencias de una fecha anterior.
 
 Para generar y restaurar respaldos se necesitan `mysqldump` y `mysql` en PATH o en la ubicación habitual de MySQL Server 8.0 en Windows. Las copias se guardan en `.exodus/respaldos`, dentro de la carpeta del usuario de Windows, separadas por servidor y base de datos. Las copias anteriores no se trasladan automáticamente.
 
