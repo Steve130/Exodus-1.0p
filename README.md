@@ -1,6 +1,6 @@
-# Exodus 1.0 - Módulo web con Spring Boot
+# Exodus 1.0 - Módulo web con Spring Boot y React
 
-GA7-220501096-AA3-EV02 - Módulos de software stand-alone, web y móvil codificados y probados.
+GA7-220501096-AA4-EV03 - Componente front-end del proyecto formativo y proyectos de clase.
 
 ## Descripción
 
@@ -30,6 +30,43 @@ Se mantienen las cuatro capas definidas para Exodus:
 Las vistas JSP y los estilos están en `src/main/webapp`, la configuración en `src/main/resources`, los scripts de la base de datos en `sql` y las pruebas en `src/test/java`. La clase `ExodusAplicacion` inicia el servidor integrado.
 
 Los controladores reciben las solicitudes y utilizan los servicios para realizar las operaciones. Al registrar un movimiento, el cambio de existencias, el historial y la actualización de alertas se realizan dentro de una transacción. Si falla la operación, se revierten los cambios.
+
+## Componente front-end con React
+
+En esta versión incorporé React a las interfaces de Exodus, manteniendo el diseño anterior con JSP, CSS y Bootstrap.
+
+Organicé los componentes según las funciones de cada módulo, reutilizando campos, botones, tablas y mensajes. También utilicé estados de React para mostrar u ocultar las contraseñas y controlar los campos del formulario de movimientos.
+
+Se mantiene la comunicación con los controladores de Spring MVC. Las validaciones de negocio, los permisos y la conexión con MySQL siguen a cargo del servidor.
+
+### Organización del front-end
+
+- `frontend/src/app.jsx`: componentes de React.
+- `frontend/package.json`: dependencias y comando de compilación.
+- `frontend/package-lock.json`: versiones de las dependencias.
+- `src/main/webapp/vendor/exodus-react.js`: archivo JavaScript compilado.
+
+### Compilación
+
+Para el desarrollo utilicé React y React DOM 18.3.1, esbuild 0.25.12, Node.js 26.13.1 y npm 11.20.0.
+
+Si se realizan cambios en los componentes de React, ejecutar desde la carpeta del proyecto:
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run build
+cd ..
+mvn clean package
+```
+
+El archivo JavaScript compilado se incluye en el repositorio. Si no se realizan cambios en los componentes, se puede compilar y ejecutar Exodus directamente con Maven y Java.
+
+La carpeta `node_modules` no se incluye en el repositorio.
+
+### Comprobación de las interfaces
+
+El 17 de diciembre compilé el front-end y comprobé desde el navegador el funcionamiento del acceso, los formularios, los filtros y la navegación entre los módulos. Se mantuvo el diseño y el funcionamiento anterior de las interfaces.
 
 ## Requisitos
 

@@ -9,10 +9,23 @@
   <link rel="icon" href="<%= ruta %>/exodus-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="<%= ruta %>/vendor/bootstrap.min.css">
   <link rel="stylesheet" href="<%= ruta %>/estilos.css">
+  <script src="<%= ruta %>/vendor/exodus-react.js" defer></script>
 </head>
 <body>
   <a href="#contenido" class="skip-link">Saltar al contenido</a>
-  <div class="layout">
+  <div class="layout" data-vista="<%= switch (titulo) {
+        case "Iniciar sesión" -> "acceso";
+        case "Inicio" -> "inicio";
+        case "Aviso" -> "aviso";
+        case "Inventario" -> "inventario";
+        case "Movimientos" -> "movimientos";
+        case "Reportes" -> "reportes";
+        case "Alertas" -> "alertas";
+        case "Usuarios" -> "usuarios";
+        case "Respaldos" -> "respaldos";
+        case "Bitácora" -> "bitacora";
+        default -> titulo.endsWith("usuario") ? "usuario" : "producto";
+    } %>">
     <aside class="sidebar">
       <a class="brand" href="<%= ruta %>/">
         <img src="<%= ruta %>/exodus-icon.svg" width="48" height="48" alt="">
