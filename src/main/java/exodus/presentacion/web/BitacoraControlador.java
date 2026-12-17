@@ -19,8 +19,16 @@ public class BitacoraControlador {
     public String consultar(HttpServletRequest solicitud, HttpServletResponse respuesta) {
         respuesta.setHeader("Cache-Control", "no-store");
         try {
-            solicitud.setAttribute("registros", servicio.listar());
+            var rango = exodus.dominio.RangoFechas.leer(solicitud.getParameter("desde"), solicitud.getParameter("hasta"));
+            String usuario = java.util.Objects.toString(solicitud.getParameter("usuario"), "").strip().toLowerCase(java.util.Locale.ROOT);
+            solicitud.setAttribute("registros", servicio.listar().stream()
+                    .filter(r -> rango.contiene(r.fecha().toLocalDate())
+                            && r.usuario().toLowerCase(java.util.Locale.ROOT).contains(usuario)).toList());
             return "bitacora";
+        } catch (IllegalArgumentException error) {
+            respuesta.setStatus(400);
+            solicitud.setAttribute("error", error.getMessage());
+            return "error";
         } catch (SQLException error) {
             respuesta.setStatus(500);
             solicitud.setAttribute("error", "No se pudo consultar la bitácora.");

@@ -43,7 +43,10 @@ public class ProductoControlador {
                 cargarCatalogos(solicitud);
                 return "producto";
             }
+            var rango = exodus.dominio.RangoFechas.leer(parametro(solicitud, "desde"), parametro(solicitud, "hasta"));
             List<Producto> productos = servicio.listarProductos();
+            var idsFecha = rango.activo() ? servicio.listarProductos(rango).stream()
+                    .map(Producto::obtenerIdProducto).collect(java.util.stream.Collectors.toSet()) : java.util.Set.<Long>of();
             String buscar = parametro(solicitud, "buscar");
             String categoria = parametro(solicitud, "categoria");
             String estado = parametro(solicitud, "estado");
@@ -51,6 +54,7 @@ public class ProductoControlador {
             List<Producto> visibles = productos.stream().filter(p ->
                     (p.obtenerCodigo().toLowerCase(Locale.ROOT).contains(texto)
                     || p.obtenerNombre().toLowerCase(Locale.ROOT).contains(texto))
+                    && (!rango.activo() || idsFecha.contains(p.obtenerIdProducto()))
                     && (categoria.isEmpty() || categoria.equals(Long.toString(p.obtenerIdCategoria())))
                     && (estado.isEmpty() || (estado.equals("bajo") && p.tieneStockBajo())
                     || (estado.equals("disponible") && !p.tieneStockBajo()))).toList();

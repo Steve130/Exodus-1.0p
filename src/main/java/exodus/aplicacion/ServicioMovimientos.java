@@ -28,6 +28,12 @@ public class ServicioMovimientos {
         }
     }
 
+    public List<MovimientoRegistrado> listarMovimientos(exodus.dominio.RangoFechas rango) throws SQLException {
+        try (Connection base = conexion.abrir()) {
+            return movimientos.listar(base, rango, false);
+        }
+    }
+
     public void registrar(Movimiento movimiento, long idUsuario) throws SQLException {
         try (Connection base = conexion.abrir()) {
             base.setAutoCommit(false);
@@ -59,7 +65,9 @@ public class ServicioMovimientos {
                 .orElseThrow(() -> new IllegalArgumentException("El producto no existe."));
         int cantidad = movimiento.calcularStock(producto.obtenerStockActual());
         productos.actualizarStock(base, producto.obtenerIdProducto(), cantidad);
-        movimientos.insertar(base, movimiento, idUsuario, producto.obtenerIdProveedor());
+        long proveedor = movimiento.obtenerIdProveedor() == null
+                ? producto.obtenerIdProveedor() : movimiento.obtenerIdProveedor();
+        movimientos.insertar(base, movimiento, idUsuario, proveedor);
         alertas.actualizarEnTransaccion(base, producto.obtenerIdProducto());
     }
 }

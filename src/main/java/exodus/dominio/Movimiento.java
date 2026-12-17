@@ -5,8 +5,23 @@ public class Movimiento {
     private final String tipo;
     private final int cantidad;
     private final String motivo;
+    private final java.time.LocalDate fecha;
+    private final Long idProveedor;
 
     public Movimiento(long idProducto, String tipo, int cantidad, String motivo) {
+        this(idProducto, tipo, cantidad, motivo, null, null);
+    }
+
+    public Movimiento(long idProducto, String tipo, int cantidad, String motivo,
+            java.time.LocalDate fecha, Long idProveedor) {
+        if (fecha != null && fecha.isAfter(java.time.LocalDate.now())) {
+            throw new IllegalArgumentException("La fecha del movimiento no puede ser futura.");
+        }
+        if (idProveedor != null && idProveedor <= 0) {
+            throw new IllegalArgumentException("Seleccione un proveedor válido.");
+        }
+        this.fecha = fecha;
+        this.idProveedor = idProveedor;
         if (idProducto <= 0 || cantidad <= 0) {
             throw new IllegalArgumentException("Seleccione un producto e ingrese una cantidad mayor a cero.");
         }
@@ -27,6 +42,9 @@ public class Movimiento {
     public String obtenerTipo() { return tipo; }
     public int obtenerCantidad() { return cantidad; }
     public String obtenerMotivo() { return motivo; }
+
+    public java.time.LocalDate obtenerFecha() { return fecha; }
+    public Long obtenerIdProveedor() { return idProveedor; }
 
     public int calcularStock(int stockActual) {
         if (stockActual < 0) {

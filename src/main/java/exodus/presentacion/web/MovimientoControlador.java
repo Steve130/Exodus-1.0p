@@ -27,6 +27,7 @@ public class MovimientoControlador {
         respuesta.setHeader("Cache-Control", "no-store");
         try {
             solicitud.setAttribute("productos", productos.listarProductos());
+            solicitud.setAttribute("proveedores", productos.listarProveedores());
             solicitud.setAttribute("movimientos", movimientos.listarMovimientos());
             solicitud.setAttribute("mensaje", "registrado".equals(solicitud.getParameter("resultado"))
                     ? "Movimiento registrado correctamente." : "");
@@ -44,13 +45,19 @@ public class MovimientoControlador {
             return mostrarError(solicitud, respuesta, 403, "No se pudo identificar al usuario de la sesión.");
         }
         try {
+            String tipo = parametro(solicitud, "tipo");
+            boolean entrada = "ENTRADA".equals(tipo);
+            var fecha = entrada ? java.time.LocalDate.parse(parametro(solicitud, "fecha")) : null;
+            Long proveedor = entrada ? Long.valueOf(parametro(solicitud, "proveedor")) : null;
             Movimiento movimiento = new Movimiento(Long.parseLong(parametro(solicitud, "producto")),
                     parametro(solicitud, "tipo"), Integer.parseInt(parametro(solicitud, "cantidad")),
-                    parametro(solicitud, "motivo"));
+                    parametro(solicitud, "motivo"), fecha, proveedor);
             movimientos.registrar(movimiento, usuario.id());
             return "redirect:/movimientos?resultado=registrado";
         } catch (SecurityException error) {
             return mostrarError(solicitud, respuesta, 403, "No tiene permiso para registrar movimientos.");
+        } catch (java.time.format.DateTimeParseException error) {
+            return mostrarError(solicitud, respuesta, 400, "Ingrese una fecha válida.");
         } catch (NumberFormatException error) {
             return mostrarError(solicitud, respuesta, 400, "Seleccione un producto e ingrese una cantidad entera válida.");
         } catch (IllegalArgumentException error) {

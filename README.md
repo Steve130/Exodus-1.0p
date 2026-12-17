@@ -1,6 +1,6 @@
 # Exodus 1.0 - Módulo web con Spring Boot
 
-GA7-220501096-AA3-EV01 - Codificación de módulos del software stand-alone, web y móvil.
+GA7-220501096-AA3-EV02 - Módulos de software stand-alone, web y móvil codificados y probados.
 
 ## Descripción
 
@@ -8,13 +8,13 @@ Exodus 1.0 es un sistema de gestión de inventarios para pequeñas y medianas em
 
 ## Funciones
 
-- Productos e inventario: registro, consulta, edición, eliminación y filtros por nombre, código, categoría y estado. Las existencias se modifican mediante movimientos. No se eliminan productos con movimientos o alertas asociados.
-- Movimientos: entradas con proveedor asociado al producto y salidas con motivo. Se valida la cantidad disponible y se pueden consultar los últimos 100 movimientos registrados.
+- Productos e inventario: registro, consulta, edición, eliminación y filtros por nombre, código, categoría, estado y fecha de movimientos. Las existencias se modifican mediante movimientos. No se eliminan productos con movimientos o alertas asociados.
+- Movimientos: entradas con fecha y proveedor seleccionado y salidas con motivo. Se valida la cantidad disponible y se pueden consultar los últimos 100 movimientos registrados.
 - Alertas: se generan cuando las existencias llegan al mínimo o quedan por debajo. Se conserva una alerta activa por producto y se cierra al superar el mínimo.
 - Usuarios: registro, búsqueda, edición, asignación de roles, activación y desactivación de cuentas.
-- Reportes: inventario, productos agotados y últimos 100 movimientos en PDF o Excel, mediante PDFBox y Apache POI.
-- Bitácora: consulta de fecha, usuario y acción registrada.
-- Respaldos: generación, descarga y restauración manual de copias SQL. Antes de restaurar se genera una copia de la base actual.
+- Reportes: inventario, productos agotados y movimientos en PDF o Excel, con filtros opcionales por fecha, mediante PDFBox y Apache POI.
+- Bitácora: consulta de fecha, usuario y acción registrada, con filtros por periodo y correo.
+- Respaldos: generación automática con frecuencia configurable, generación manual, descarga y restauración de copias SQL. Antes de restaurar se genera una copia de la base actual.
 
 El acceso depende del rol de cada cuenta. Spring Security comprueba las credenciales, los permisos y los formularios. Las contraseñas se guardan con BCrypt. Después de cinco intentos fallidos la cuenta se bloquea durante 15 minutos. La sesión se cierra después de 30 minutos de inactividad. Al modificar una cuenta, sus sesiones anteriores dejan de ser válidas cuando el usuario vuelve a realizar una solicitud al servidor.
 
@@ -140,11 +140,25 @@ Las clases de prueba tienen un método `main`, por lo que `mvn clean package` la
 
 El 15 de diciembre compilé el proyecto con Maven. Se compilaron las 39 clases de producción y las 7 clases de prueba, y se generó el archivo `target/exodus.war`. Las pruebas funcionales se realizaron por separado durante el desarrollo.
 
+El 17 de diciembre probé los filtros por fecha y usuario, el registro de entradas con fecha y proveedor y la descarga de reportes. Comprobé que no se aceptaran fechas futuras ni rangos invertidos. En Excel revisé que los precios y las cantidades fueran numéricos.
+
+Para probar la restauración utilicé una base de datos independiente. Registré un producto con precio de 25000, generé un respaldo y cambié el precio a 30000. Al restaurar, el precio volvió a 25000. También comprobé la copia previa y el cierre de sesión.
+
+Cambié la frecuencia a tres días y reinicié Exodus para comprobar que se conservara. Modifiqué la fecha del último respaldo en la base de pruebas para simular el vencimiento del plazo. Comprobé el aviso de error con una fecha de control inválida, sin provocar un fallo de MySQL. Al finalizar dejé nuevamente la frecuencia en siete días.
+
+El 17 de diciembre volví a ejecutar las siete clases de prueba. Se completaron 68 comprobaciones: 11 de productos, 9 de CRUD, 11 de movimientos, 6 de movimientos con MySQL, 10 de alertas, 10 de acceso y 11 de usuarios. La prueba de usuarios falló inicialmente porque dos nombres de roles tenían caracteres incorrectos después de importar los datos. Corregí los nombres en la base de pruebas y ejecuté nuevamente esa prueba sin modificar Java.
+
+Desde el navegador comprobé el rechazo de una salida superior al stock, el registro de una salida de 10 unidades y la generación de la alerta y del reporte de agotados. También probé los campos obligatorios, el límite de 30 caracteres del código, el registro de nombres con tildes y ñ y la restricción de eliminación de productos con movimientos o alertas asociados.
+
 ## Alcance y uso local
 
-Esta versión corresponde al desarrollo web de la evidencia. Quedan pendientes los filtros adicionales por fecha y usuario, los respaldos automáticos semanales y la notificación de fallos.
+Esta versión corresponde al módulo web. El filtro de inventario por fechas muestra las existencias actuales de los productos que tuvieron movimientos durante el periodo, no las existencias de una fecha anterior.
 
-Para generar y restaurar respaldos se necesitan `mysqldump` y `mysql` en PATH o en la ubicación habitual de MySQL Server 8.0 en Windows. Las copias se guardan en `.exodus/respaldos` dentro de la carpeta personal, fuera del proyecto. Realizar la restauración en una base de datos de prueba mientras no se estén realizando otras operaciones. Si ocurre un error durante la restauración, es posible que algunos cambios ya se hayan aplicado. No publicar las copias SQL ni las credenciales. El menú de consola anterior se conserva para desarrollo local y no utiliza la autenticación web.
+Para generar y restaurar respaldos se necesitan `mysqldump` y `mysql` en PATH o en la ubicación habitual de MySQL Server 8.0 en Windows. Las copias se guardan en `.exodus/respaldos`, dentro de la carpeta del usuario de Windows, separadas por servidor y base de datos. Las copias anteriores no se trasladan automáticamente.
+
+La aplicación comprueba si hay un respaldo pendiente al iniciar y cada hora mientras está abierta. La frecuencia y el último resultado se guardan en archivos locales. En Bitácora se registran los cambios de frecuencia y las operaciones manuales. El resultado automático se consulta en Respaldos, no en Bitácora. Los avisos de error se muestran en Respaldos y en la consola, sin enviar correos.
+
+Realizar las pruebas de restauración en una base independiente y sin otras operaciones en curso. Si falla una restauración, algunos cambios pueden quedar aplicados. No publicar las copias SQL ni las credenciales. El menú de consola se conserva para desarrollo local y no utiliza la autenticación web.
 
 ## Repositorio
 

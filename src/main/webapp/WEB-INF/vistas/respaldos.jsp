@@ -5,7 +5,23 @@
 <%@ include file="cabecera.jspf" %>
 <h1>Respaldos</h1>
 <p class="intro">Genera y descarga copias de seguridad de la base de datos.</p>
-<section class="panel">
+<% if (request.getAttribute("mensaje") != null) { %>
+<div class="alert alert-success" role="status">
+  <%= Html.texto(request.getAttribute("mensaje")) %>
+</div>
+<% } %>
+<section class="panel mb-3">
+  <h2>Respaldo automático</h2>
+  <form method="post" action="<%= ruta %>/respaldos" class="mb-3">
+    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+    <label for="frecuencia">Frecuencia (días)</label>
+    <input class="form-control mb-2" id="frecuencia" name="frecuencia" type="number" min="1" max="7" step="1" required value="<%= Html.texto(request.getAttribute("frecuencia")) %>">
+    <button class="btn btn-primary" name="accion" value="configurar">Guardar frecuencia</button>
+  </form>
+  <p role="status"><%= Html.texto(request.getAttribute("avisoAutomatico")) %></p>
+  <p class="note">La aplicación debe estar en ejecución. Si estuvo apagada, comprueba el respaldo pendiente al iniciar.</p>
+</section>
+<section class="panel mb-3">
   <h2>Generar respaldo</h2>
   <form method="post" action="<%= ruta %>/respaldos">
     <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">

@@ -54,6 +54,15 @@ public class ServicioProductos {
         }
     }
 
+    public List<Producto> listarProductos(exodus.dominio.RangoFechas rango) throws SQLException {
+        if (!rango.activo()) return listarProductos();
+        try (Connection base = conexion.abrir()) {
+            var ids = productos.productosConMovimientos(base, rango);
+            return productos.listar(base).stream()
+                    .filter(p -> ids.contains(p.obtenerIdProducto())).toList();
+        }
+    }
+
     public Optional<Producto> buscarProducto(long idProducto) throws SQLException {
         try (Connection base = conexion.abrir()) {
             return productos.buscarPorId(base, idProducto);

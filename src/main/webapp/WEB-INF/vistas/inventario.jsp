@@ -42,9 +42,14 @@
           <option value="bajo" <%= "bajo".equals(request.getParameter("estado")) ? "selected" : "" %>>Bajo stock</option>
         </select>
       </div>
+      <div><label class="form-label" for="desde">Desde</label>
+        <input class="form-control" type="date" id="desde" name="desde" value="<%= Html.texto(request.getParameter("desde")) %>"></div>
+      <div><label class="form-label" for="hasta">Hasta</label>
+        <input class="form-control" type="date" id="hasta" name="hasta" value="<%= Html.texto(request.getParameter("hasta")) %>"></div>
       <div class="d-flex gap-2"><button class="btn btn-outline-light" type="submit">Buscar</button><a class="btn btn-outline-light" href="<%= ruta %>/productos">Limpiar</a></div>
     </div>
   </form>
+  <p class="note">Las fechas filtran productos con movimientos en el periodo. Se muestran las existencias actuales.</p>
   <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla de inventario">
     <table class="table align-middle">
       <thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th>Precio (COP)</th><th>Cantidad</th><th>Estado</th><th>Acciones</th></tr></thead>

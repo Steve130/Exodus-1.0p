@@ -22,6 +22,11 @@
         <option value="excel">Excel</option>
       </select>
     </div>
+      <div><label class="form-label" for="desde">Desde</label>
+        <input class="form-control" type="date" id="desde" name="desde" value="<%= Html.texto(request.getParameter("desde")) %>"></div>
+      <div><label class="form-label" for="hasta">Hasta</label>
+        <input class="form-control" type="date" id="hasta" name="hasta" value="<%= Html.texto(request.getParameter("hasta")) %>"></div>
+    <p class="note">En inventario y agotados, el periodo selecciona productos con movimientos y muestra su stock actual.</p>
     <button class="btn btn-primary" type="submit">Descargar reporte</button>
   </form>
 </section>

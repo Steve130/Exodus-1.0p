@@ -13,6 +13,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
+@org.springframework.scheduling.annotation.EnableScheduling
 @SpringBootApplication
 public class ExodusAplicacion {
     public static void main(String[] args) {

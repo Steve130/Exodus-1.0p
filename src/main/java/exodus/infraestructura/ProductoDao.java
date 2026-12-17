@@ -14,6 +14,23 @@ public class ProductoDao {
     private static final String CAMPOS = "id_producto, codigo, nombre, precio, stock_actual, "
             + "stock_minimo, id_categoria, id_proveedor";
 
+    public java.util.Set<Long> productosConMovimientos(Connection conexion,
+            exodus.dominio.RangoFechas rango) throws SQLException {
+        var ids = new java.util.HashSet<Long>();
+        String sql = "SELECT DISTINCT id_producto FROM MovimientoInventario WHERE 1 = 1"
+                + (rango.desde() == null ? "" : " AND DATE(fecha) >= ?")
+                + (rango.hasta() == null ? "" : " AND DATE(fecha) <= ?");
+        try (var sentencia = conexion.prepareStatement(sql)) {
+            int indice = 1;
+            if (rango.desde() != null) sentencia.setObject(indice++, rango.desde());
+            if (rango.hasta() != null) sentencia.setObject(indice, rango.hasta());
+            try (var resultado = sentencia.executeQuery()) {
+                while (resultado.next()) ids.add(resultado.getLong(1));
+            }
+        }
+        return ids;
+    }
+
     public long insertar(Connection conexion, Producto producto) throws SQLException {
         String sql = "INSERT INTO Producto (codigo, nombre, precio, stock_actual, stock_minimo, "
                 + "id_categoria, id_proveedor) VALUES (?, ?, ?, ?, ?, ?, ?)";

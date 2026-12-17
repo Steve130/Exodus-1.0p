@@ -21,9 +21,80 @@ import org.springframework.stereotype.Service;
 @Service
 public class ServicioRespaldos {
     private final ConexionMySql conexion;
-    private final Path carpeta = Path.of(System.getProperty("user.home"), ".exodus", "respaldos");
+    private final Path carpeta;
+    private final Path estado;
+    private final Path configuracion;
+    private volatile String aviso = "Todavía no se ha ejecutado un respaldo automático.";
     public ServicioRespaldos(ConexionMySql conexion) {
         this.conexion = conexion;
+        URI url = URI.create(System.getenv("EXODUS_DB_URL").substring(5));
+        String base = url.getPath().substring(1);
+        if (!"mysql".equals(url.getScheme()) || !base.matches("[a-zA-Z0-9_]+")) {
+            throw new IllegalArgumentException("Conexión no válida para respaldos.");
+        }
+        String destino = UUID.nameUUIDFromBytes((url.getHost() + ":" +
+                (url.getPort() == -1 ? 3306 : url.getPort()) + "/" + base)
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+        carpeta = Path.of(System.getProperty("user.home"), ".exodus", "respaldos", base + "-" + destino);
+        estado = carpeta.resolve("estado-automatico.txt");
+        configuracion = carpeta.resolve("frecuencia.txt");
+    }
+
+    public String avisoAutomatico() {
+        return aviso;
+    }
+
+    public synchronized int frecuencia() throws IOException {
+        if (!Files.exists(configuracion)) {
+            return 7;
+        }
+        try {
+            int dias = Integer.parseInt(Files.readString(configuracion).strip());
+            validarFrecuencia(dias);
+            return dias;
+        } catch (IllegalArgumentException error) {
+            throw new IOException("Frecuencia de respaldo no válida.", error);
+        }
+    }
+
+    private void validarFrecuencia(int dias) {
+        if (dias < 1 || dias > 7) {
+            throw new IllegalArgumentException("La frecuencia debe estar entre 1 y 7 días.");
+        }
+    }
+
+    public synchronized void configurarFrecuencia(int dias, long usuario) throws IOException, SQLException {
+        validarFrecuencia(dias);
+        Files.createDirectories(carpeta);
+        Files.writeString(configuracion, String.valueOf(dias));
+        registrar("Frecuencia de respaldo configurada: " + dias + " días.", usuario);
+    }
+
+    // Se comprueba al iniciar y cada hora según la frecuencia configurada.
+    @org.springframework.scheduling.annotation.Scheduled(initialDelay = 10000, fixedDelay = 3600000)
+    public synchronized void respaldoAutomatico() {
+        try {
+            Files.createDirectories(carpeta);
+            java.time.Instant ultimo = java.time.Instant.EPOCH;
+            if (Files.exists(estado)) {
+                var lineas = Files.readAllLines(estado);
+                if (!lineas.isEmpty()) ultimo = java.time.Instant.parse(lineas.getFirst());
+                if (lineas.size() > 1) aviso = lineas.get(1);
+            }
+            if (java.time.Instant.now().isBefore(ultimo.plus(java.time.Duration.ofDays(frecuencia())))) return;
+            try {
+                String nombre = crear();
+                aviso = "Último respaldo automático correcto: " + nombre;
+                ultimo = java.time.Instant.now();
+            } catch (IOException error) {
+                aviso = "Falló el respaldo automático. Revise MySQL y el destino de las copias. " + LocalDateTime.now();
+                System.err.println(aviso);
+            }
+            Files.writeString(estado, ultimo + System.lineSeparator() + aviso);
+        } catch (IOException | RuntimeException error) {
+            aviso = "No se pudo consultar o guardar el estado del respaldo automático. Revise el destino.";
+            System.err.println(aviso);
+        }
     }
 
     public List<String> listar() throws IOException {

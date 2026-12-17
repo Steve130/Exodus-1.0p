@@ -30,21 +30,23 @@ public class ReporteControlador {
 
     @GetMapping("/reportes/descargar")
     public String descargar(@RequestParam String tipo, @RequestParam String formato,
+            @RequestParam(required = false) String desde, @RequestParam(required = false) String hasta,
             @AuthenticationPrincipal UsuarioSesion usuario, HttpServletRequest solicitud,
             HttpServletResponse respuesta) {
         try {
+            var rango = exodus.dominio.RangoFechas.leer(desde, hasta);
             byte[] archivo;
             String extension;
             String contenido;
 
             switch (formato) {
                 case "pdf" -> {
-                    archivo = reportes.generarPdf(tipo);
+                    archivo = reportes.generarPdf(tipo, rango);
                     extension = "pdf";
                     contenido = "application/pdf";
                 }
                 case "excel" -> {
-                    archivo = reportes.generarExcel(tipo);
+                    archivo = reportes.generarExcel(tipo, rango);
                     extension = "xlsx";
                     contenido = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
                 }

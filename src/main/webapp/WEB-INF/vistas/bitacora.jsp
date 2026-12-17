@@ -11,6 +11,16 @@
 <p class="intro">Consulta el historial de operaciones realizadas en el sistema.</p>
 <section class="panel">
   <h2>Registro de operaciones</h2>
+  <form method="get" action="<%= ruta %>/bitacora" class="mb-3">
+      <div><label class="form-label" for="desde">Desde</label>
+        <input class="form-control" type="date" id="desde" name="desde" value="<%= Html.texto(request.getParameter("desde")) %>"></div>
+      <div><label class="form-label" for="hasta">Hasta</label>
+        <input class="form-control" type="date" id="hasta" name="hasta" value="<%= Html.texto(request.getParameter("hasta")) %>"></div>
+    <label class="form-label" for="usuario">Usuario (correo)</label>
+    <input class="form-control" id="usuario" name="usuario" value="<%= Html.texto(request.getParameter("usuario")) %>">
+    <button class="btn btn-outline-light mt-2" type="submit">Buscar</button>
+    <a class="btn btn-outline-light mt-2" href="<%= ruta %>/bitacora">Limpiar</a>
+  </form>
   <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla de bitácora">
     <table class="table align-middle">
       <thead><tr><th scope="col">Fecha</th><th scope="col">Usuario</th><th scope="col">Acción</th></tr></thead>

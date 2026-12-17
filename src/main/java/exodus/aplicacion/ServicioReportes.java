@@ -2,6 +2,7 @@ package exodus.aplicacion;
 
 import exodus.dominio.Producto;
 import exodus.dominio.MovimientoRegistrado;
+import exodus.dominio.RangoFechas;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.sql.SQLException;
@@ -24,14 +25,14 @@ public class ServicioReportes {
         this.movimientos = movimientos;
     }
 
-    private List<String[]> obtenerDatos(String tipo) throws SQLException {
+    private List<String[]> obtenerDatos(String tipo, RangoFechas rango) throws SQLException {
         List<String[]> datos = new ArrayList<>();
 
         switch (tipo) {
             case "inventario", "agotados" -> {
                 datos.add(new String[]{"Código", "Producto", "Precio", "Stock", "Stock mínimo"});
 
-                for (Producto producto : productos.listarProductos()) {
+                for (Producto producto : productos.listarProductos(rango)) {
                     if (tipo.equals("agotados") && producto.obtenerStockActual() != 0) {
                         continue;
                     }
@@ -52,7 +53,7 @@ public class ServicioReportes {
 
                 DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-                for (MovimientoRegistrado movimiento : movimientos.listarMovimientos()) {
+                for (MovimientoRegistrado movimiento : movimientos.listarMovimientos(rango)) {
                     datos.add(new String[]{
                         movimiento.codigo(),
                         movimiento.producto(),
@@ -73,24 +74,48 @@ public class ServicioReportes {
     }
 
     public byte[] generarExcel(String tipo) throws SQLException, IOException {
-        List<String[]> datos = obtenerDatos(tipo);
+        return generarExcel(tipo, new RangoFechas(null, null));
+    }
+
+    public byte[] generarExcel(String tipo, RangoFechas rango) throws SQLException, IOException {
+        List<String[]> datos = obtenerDatos(tipo, rango);
 
         try (var libro = new XSSFWorkbook();
              var salida = new ByteArrayOutputStream()) {
 
             var hoja = libro.createSheet(tipo);
 
+            var formatoPrecio = libro.createCellStyle();
+            formatoPrecio.setDataFormat(libro.createDataFormat().getFormat("#,##0.00"));
+
             for (int i = 0; i < datos.size(); i++) {
                 var fila = hoja.createRow(i);
                 String[] valores = datos.get(i);
 
                 for (int j = 0; j < valores.length; j++) {
-                    fila.createCell(j).setCellValue(valores[j]);
+                    var celda = fila.createCell(j);
+
+                    // Los precios y cantidades se guardan como números en Excel.
+                    boolean numerico = i > 0 && (
+                            (tipo.equals("movimientos") && j == 3)
+                            || (!tipo.equals("movimientos") && j >= 2));
+
+                    if (numerico) {
+                        celda.setCellValue(Double.parseDouble(valores[j]));
+
+                        if (!tipo.equals("movimientos") && j == 2) {
+                            celda.setCellStyle(formatoPrecio);
+                        }
+                    } else {
+                        celda.setCellValue(valores[j] == null ? "" : valores[j]);
+                    }
                 }
             }
 
             for (int i = 0; i < datos.getFirst().length; i++) {
                 hoja.autoSizeColumn(i);
+                hoja.setColumnWidth(i,
+                        Math.min(hoja.getColumnWidth(i) + 1024, 255 * 256));
             }
 
             libro.write(salida);
@@ -99,7 +124,11 @@ public class ServicioReportes {
     }
 
     public byte[] generarPdf(String tipo) throws SQLException, IOException {
-        List<String[]> datos = obtenerDatos(tipo);
+        return generarPdf(tipo, new RangoFechas(null, null));
+    }
+
+    public byte[] generarPdf(String tipo, RangoFechas rango) throws SQLException, IOException {
+        List<String[]> datos = obtenerDatos(tipo, rango);
 
         try (var documento = new PDDocument();
              var salida = new ByteArrayOutputStream()) {

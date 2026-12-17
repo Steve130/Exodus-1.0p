@@ -52,7 +52,17 @@
         </select>
         <p class="note mt-1" id="ayuda-motivo">Obligatorio para las salidas.</p>
       </div>
-      <p class="note mt-2 mb-0" id="ayuda-entrada">En las entradas se utiliza el proveedor del producto.</p>
+      <div class="col-12 col-md-6" id="ayuda-entrada">
+        <label class="form-label" for="fecha">Fecha de entrada</label>
+        <input class="form-control" type="date" id="fecha" name="fecha" value="<%= java.time.LocalDate.now() %>" max="<%= java.time.LocalDate.now() %>">
+        <label class="form-label" for="proveedor">Proveedor de entrada</label>
+        <select class="form-select" id="proveedor" name="proveedor">
+          <option value="">Seleccionar proveedor</option>
+          <% for (String proveedor : (List<String>) request.getAttribute("proveedores")) { %>
+          <option value="<%= Html.texto(Html.idCatalogo(proveedor)) %>"><%= Html.texto(Html.nombreCatalogo(proveedor)) %></option>
+          <% } %>
+        </select>
+      </div>
     </div>
     <div class="actions">
       <button class="btn btn-primary" type="submit">Registrar movimiento</button>
